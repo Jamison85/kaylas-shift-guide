@@ -119,22 +119,18 @@ test("quiet suppresses background gestures and off preserves task help through a
   await expect(page.locator("[data-till-anchor]")).toHaveCount(0);
 });
 
-test("Till answers from the atrium and follows the step the opener selects", async ({ page }) => {
+test("Ask Till opens without a clip and Till still follows the step the opener selects", async ({ page }) => {
   await enableMotion(page);
   await openGuide(page);
   await page.getByRole("button", { name: "Skip video" }).click();
   const ask = page.getByRole("button", { name: "Ask Till" });
   await ask.click();
   const atrium = page.locator(".atrium-window");
-  await expect(atrium).toHaveAttribute("data-clip", "ask");
-  await expect(atrium).toHaveAttribute("data-clip-phase", "playing");
-  await expect(page.locator("#home-till-reply")).toContainText("Checking what’s next");
-  await expect(page.locator("#home-till-reply")).toContainText("Catch anything urgent");
-  await expect(ask).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("dialog", { name: "Ask Till" })).toBeVisible();
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
-  await ask.click();
-  await expect(ask).toHaveAttribute("aria-pressed", "false");
   await expect(atrium.locator("video")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(ask).toBeFocused();
   await page.locator(".start").click();
   const task = page.locator(actor("task"));
   await expect(task.locator("canvas")).toHaveAttribute("data-ready", "true");
