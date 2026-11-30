@@ -3,6 +3,7 @@ import Modal from "./components/Modal";
 import HomeAtrium from "./components/HomeAtrium";
 import TillStage from "./components/TillStage";
 import TaskFocus from "./components/TaskFocus";
+import AskTill from "./components/AskTill";
 import { closingLines, guideTasks, wisdomLines } from "./data/guide";
 import { useLocalStorage, useStorageWarning } from "./hooks/useLocalStorage";
 import { usePwaInstall } from "./hooks/usePwaInstall";
@@ -42,12 +43,16 @@ function normalizeProgress(value) {
   const answers = Object.fromEntries(Object.entries(value?.answers || {}).filter(
     ([id, answer]) => taskIds.has(id) && (answer === "yes" || answer === "no")
   ));
+  const currentIndex = Number.isInteger(value?.currentIndex) ? value.currentIndex : undefined;
+  const stepIndex = value?.stepIndex;
   return {
     ...value,
     completed: [...new Set(completed)],
     answers,
     mode: value?.mode === "quick" ? "quick" : "learn",
-    currentIndex: Number.isInteger(value?.currentIndex) ? value.currentIndex : undefined,
+    currentIndex,
+    stepIndex: Number.isInteger(stepIndex) && stepIndex >= 0
+      && stepIndex < (guideTasks[currentIndex]?.steps.length ?? 0) ? stepIndex : undefined,
   };
 }
 
@@ -232,6 +237,8 @@ function DailyGuide({ day }) {
   const fallback = useMemo(() => legacyProgress(day), [day]);
   const [progress, setProgress] = useLocalStorage(`before-rush-${day}`, fallback, normalizeProgress);
   const [requestedScreen, setScreen] = useState("home");
+  const [taskView, setTaskView] = useState(null);
+  const [showAskTill, setShowAskTill] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [installGateSkipped, setInstallGateSkipped] = useState(() => installGateAlreadySkipped());
@@ -239,12 +246,13 @@ function DailyGuide({ day }) {
   const [tillSession] = useState(createTillSession);
   const [tillResident] = useState(createTillResident);
   const [tillEvent, setTillEvent] = useState(null);
-  const [homeTalking, setHomeTalking] = useState(false);
   const [homeNote, setHomeNote] = useState(null);
   const [nextTubeNote, setNextTubeNote] = useLocalStorage(TUBE_NOTE_KEY, 0, normalizeTubeNoteIndex);
   const tillEventNumber = useRef(0);
   const profileTriggerRef = useRef(null);
   const resetTriggerRef = useRef(null);
+  const askTillTriggerRef = useRef(null);
+  const taskViewNumber = useRef(0);
   const { canInstall, isStandalone, install } = usePwaInstall();
 
   const wisdom = useMemo(() => pick(wisdomLines, `${day}-open`), [day]);
@@ -265,15 +273,22 @@ function DailyGuide({ day }) {
   const allDone = firstIncomplete === -1;
   const screen = requestedScreen === "complete" && !allDone ? "home" : requestedScreen;
   const resumeIndex = allDone ? guideTasks.length - 1 : firstIncomplete;
-  const index = Math.max(0, Math.min(progress.currentIndex ?? resumeIndex, guideTasks.length - 1));
+  const savedIndex = Math.max(0, Math.min(progress.currentIndex ?? resumeIndex, guideTasks.length - 1));
+  const canResumeSaved = !completed.has(guideTasks[savedIndex].id) && !skippedTaskIds.has(guideTasks[savedIndex].id);
+  const continueIndex = canResumeSaved ? savedIndex : resumeIndex;
+  const continueStep = canResumeSaved ? progress.stepIndex : undefined;
+  const index = taskView?.returnTo ? taskView.index : savedIndex;
   const task = guideTasks[index];
   const nextTask = guideTasks[resumeIndex];
+  const continueTask = guideTasks[continueIndex];
+  const helpTask = screen === "task" ? task : continueTask;
+  const taskStep = taskView?.returnTo ? taskView.stepIndex : progress.stepIndex;
   const percent = Math.round((completedCount / guideTasks.length) * 100);
   const decisionAnswer = answers[task.id] || null;
   const canComplete = !task.decision || Boolean(decisionAnswer);
   const till = { resident: tillResident, session: tillSession, preference: getTillPreference(profile.tillPreference) };
   const showTill = till.preference !== "off";
-  const behindDialog = showProfile || showResetConfirm;
+  const behindDialog = showProfile || showResetConfirm || showAskTill;
 
   useEffect(() => () => tillResident.dispose(), [tillResident]);
 
@@ -282,9 +297,16 @@ function DailyGuide({ day }) {
     setShowProfile(false);
   };
 
-  const go = (nextIndex) => {
+  const go = (nextIndex, { stepIndex, returnTo } = {}) => {
     const safeIndex = Math.max(0, Math.min(nextIndex, guideTasks.length - 1));
-    setProgress((current) => ({ ...current, currentIndex: safeIndex }));
+    if (!returnTo) {
+      setProgress((current) => ({
+        ...current,
+        currentIndex: safeIndex,
+        stepIndex: stepIndex ?? (current.currentIndex === safeIndex ? current.stepIndex : undefined),
+      }));
+    }
+    setTaskView({ index: safeIndex, stepIndex, returnTo, key: ++taskViewNumber.current });
     setTillEvent(null);
     setScreen("task");
   };
@@ -294,18 +316,28 @@ function DailyGuide({ day }) {
   };
   const startOrResume = () => go(resumeIndex);
   const goHome = () => {
-    if (screen !== "home") {
-      setHomeTalking(false);
-      setHomeNote(null);
-    }
+    if (screen !== "home") setHomeNote(null);
+    setTaskView(null);
     setScreen("home");
   };
-  const talkAtHome = useCallback(() => {
-    setHomeNote(null);
-    setHomeTalking(talking => !talking);
-  }, []);
+  const openAskTill = (event) => {
+    askTillTriggerRef.current = event.currentTarget;
+    setShowAskTill(true);
+  };
+  const openHelpTask = (taskId, stepIndex) => {
+    setShowAskTill(false);
+    go(guideTasks.findIndex(item => item.id === taskId), { stepIndex, returnTo: taskView?.returnTo ?? screen });
+  };
+  const resumeFromTill = () => {
+    setShowAskTill(false);
+    go(continueIndex, { stepIndex: continueStep });
+  };
+  const rememberStep = (stepIndex) => {
+    if (taskView?.returnTo) return;
+    setProgress(current => current.currentIndex === index && current.stepIndex !== stepIndex
+      ? { ...current, stepIndex } : current);
+  };
   const receiveTubeNote = useCallback(() => {
-    setHomeTalking(false);
     setHomeNote(tubeNotes[nextTubeNote]);
     setNextTubeNote(nextTubeNote + 1);
   }, [nextTubeNote, setNextTubeNote]);
@@ -339,7 +371,9 @@ function DailyGuide({ day }) {
       ...current,
       completed: [...new Set([...current.completed, task.id, ...answerSkips])],
       currentIndex: finished ? index : nextIndex,
+      stepIndex: undefined,
     }));
+    setTaskView(null);
     if (finished) reactWithTill("finish", task.id);
     else if (Math.floor(nextCompleted.size / 5) > Math.floor(completed.size / 5)) {
       reactWithTill("milestone", guideTasks[nextIndex].id);
@@ -355,13 +389,22 @@ function DailyGuide({ day }) {
   };
 
   const goBack = () => {
+    if (taskView?.returnTo === "home") {
+      goHome();
+      return;
+    }
+    if (taskView?.returnTo === "task") {
+      go(savedIndex, { stepIndex: progress.stepIndex });
+      return;
+    }
     let previousIndex = Math.max(0, index - 1);
     while (previousIndex > 0 && skippedTaskIds.has(guideTasks[previousIndex].id)) previousIndex -= 1;
     go(previousIndex);
   };
 
   const reset = () => {
-    setProgress((current) => ({ ...current, ...emptyProgress, mode: current.mode }));
+    setProgress((current) => ({ ...current, ...emptyProgress, mode: current.mode, stepIndex: undefined }));
+    setTaskView(null);
     setShowResetConfirm(false);
     setScreen("home");
   };
@@ -425,10 +468,8 @@ function DailyGuide({ day }) {
       <main className="content">
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
-            paused={behindDialog} talking={homeTalking} tubeNote={homeNote} onTalk={talkAtHome} onReceiveTubeNote={receiveTubeNote}
-            reply={homeTalking
-              ? allDone ? "You’ve finished today’s opening guide. I’ll be here for the next open." : nextTask.purpose
-              : allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
+            paused={behindDialog} tubeNote={homeNote} onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote}
+            reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
             taskCard={(
               <button type="button" className="start atrium-start" onClick={startOrResume}>
                 <span className="atrium-start__copy">
@@ -453,10 +494,12 @@ function DailyGuide({ day }) {
         )}
 
         {screen === "task" && (
-          <TaskFocus task={task} index={index} total={guideTasks.length} done={completed.has(task.id)} mode={mode}
+          <TaskFocus key={taskView?.key ?? "guide"} task={task} index={index} total={guideTasks.length} done={completed.has(task.id)} mode={mode}
             decisionAnswer={decisionAnswer} canComplete={canComplete} onDecisionChange={chooseDecision}
-            onDoneNext={doneAndNext} onBack={goBack} till={till} tillPaused={behindDialog}
-            tillCue={tillEvent?.taskId === task.id ? tillEvent : null} />
+            onDoneNext={doneAndNext} onBack={index > 0 || taskView?.returnTo ? goBack : undefined} till={till} tillPaused={behindDialog}
+            tillCue={tillEvent?.taskId === task.id ? tillEvent : null}
+            targetStep={taskView?.index === index ? taskView.stepIndex : undefined}
+            onStepViewed={rememberStep} onAskTill={openAskTill} />
         )}
 
         {screen === "complete" && (
@@ -468,6 +511,14 @@ function DailyGuide({ day }) {
           </section>
         )}
       </main>
+
+      {showAskTill && (
+        <AskTill mode={mode} task={helpTask} answer={answers[helpTask.id]}
+          stepIndex={screen === "task" ? taskStep : continueStep}
+          resumeTask={continueTask} resumeStep={continueStep} allDone={allDone}
+          returnFocus={askTillTriggerRef} onClose={() => setShowAskTill(false)}
+          onResume={resumeFromTill} onOpenTask={openHelpTask} />
+      )}
 
       {showProfile && (
         <Modal className="profile-overlay" label="Profile and settings" returnFocus={profileTriggerRef} onClose={() => setShowProfile(false)}>

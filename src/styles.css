@@ -1811,11 +1811,23 @@ summary:focus-visible {
 }
 .step-toggle strong,
 .quick-step-row strong { font-size: 0.94rem; }
+.steps .quick-step-row {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.quick-step-row[aria-pressed="true"] { background: var(--paper-deep); }
+.quick-step-row:focus-visible { outline-offset: -3px; }
 .step-detail { padding: 0 13px 13px 50px; }
 .step-detail p { font-size: 0.91rem; line-height: 1.56; }
 
 .task-focus > .guided-footer {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(0, 1fr);
   gap: 6px;
   width: 100%;
   padding: 5px;
@@ -1826,7 +1838,7 @@ summary:focus-visible {
   backdrop-filter: none;
 }
 
-.task-focus > .guided-footer.guided-footer--single { grid-template-columns: 1fr; }
+.task-focus > .guided-footer.guided-footer--single { grid-template-columns: auto minmax(0, 1fr); }
 
 .task-focus > .guided-footer button {
   min-height: 50px;
@@ -1836,11 +1848,19 @@ summary:focus-visible {
 }
 
 .task-focus > .guided-footer .guided-back {
-  min-width: 76px;
-  padding: 0 12px;
+  min-width: 53px;
+  padding: 0 6px;
   border-color: transparent;
   color: var(--ink-soft);
   background: transparent;
+}
+
+.task-focus > .guided-footer .guided-ask {
+  min-width: 68px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  color: var(--accent-ink);
+  background: var(--paper);
 }
 
 .task-focus > .guided-footer .done-next {

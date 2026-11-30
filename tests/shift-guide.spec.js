@@ -64,6 +64,48 @@ test("legacy contacts and progress survive resume, a second tab, and a confirmed
   expect(await other.evaluate(() => JSON.parse(localStorage.getItem("before-rush-profile")))).toEqual(profile);
 });
 
+test("Ask Till keeps the exact bookwork step and saved decision after looking up a problem and reloading", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "safe-deposit");
+  const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+  await start(page, { [dayKey]: JSON.stringify({ currentIndex, completed, mode: "learn", answers: {} }) });
+  await page.locator(".start").click();
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByRole("button", { name: /Compare your Paid Ins/ }).click();
+  await page.getByRole("button", { name: "Ask Till", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Ask Till" });
+  await expect(dialog).toContainText("whether Paid In, Paid Out, or the deposit failed to match");
+  await dialog.getByRole("button", { name: "Open mismatch steps" }).click();
+  await expect(page.getByRole("heading", { name: "Fix a Safe / EOD Mismatch" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Name the mismatch first/ })).toBeFocused();
+  await page.reload();
+  await page.getByRole("button", { name: "Ask Till", exact: true }).click();
+  await dialog.getByRole("button", { name: /Where was I.*Compare your Paid Ins/ }).click();
+  const step = page.getByRole("button", { name: /Compare your Paid Ins/ });
+  await expect(step).toBeFocused();
+  await expect(step).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "No", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).completed, dayKey)).toEqual(completed);
+});
+
+test("Ask Till recognizes a missing Safe Report and opens the right instruction in Quick mode", async ({ page }) => {
+  await start(page, { [dayKey]: JSON.stringify(sample) });
+  await page.setViewportSize({ width: 320, height: 540 });
+  await page.getByRole("button", { name: "Ask Till", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Ask Till" });
+  await dialog.getByRole("button", { name: "Find a task" }).click();
+  const input = dialog.getByRole("searchbox", { name: "Search the opening guide" });
+  await expect(input).toBeFocused();
+  await input.fill("purple unicorn");
+  await expect(dialog.getByRole("status")).toContainText("No matches");
+  await input.fill("missing safe report");
+  await dialog.getByRole("button", { name: "The Safe Report is missing" }).click();
+  await expect(page.getByRole("heading", { name: "Collect Yesterday’s Bookwork Sources" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Look for yesterday’s Safe Report up front/ })).toBeFocused();
+  await page.getByRole("button", { name: /Back/ }).click();
+  await expect(page.locator(".start")).toContainText("Open and Fund Register 2");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toEqual(sample);
+});
+
 test("a failed write remains usable across screens and can be saved on the next edit", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {

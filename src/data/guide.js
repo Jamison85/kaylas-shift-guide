@@ -1,6 +1,6 @@
 export const contacts = {
   jamo:{name:"Jamo",role:"Center Store Manager · lottery support",text:"First contact for normal bookwork questions, small variances, and lottery-system or chain issues."},
-  loretta:{name:"Loretta",role:"General Manager",text:"Escalate when the issue is larger, unresolved, or needs GM review."},
+  "store-manager":{name:"Store GM",role:"General Manager · Store 2593",text:"Escalate when the issue is larger, unresolved, or needs GM review."},
   richard:{name:"Richard",role:"District Manager",text:"Use when district-level support is actually needed."}
 };
 
@@ -122,7 +122,7 @@ export const guideTasks = [
     ],
     decision:{question:"Was there a Health Department visit?",noTitle:"No visit: choose Not Applicable",noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],yesTitle:"Yes, there was a visit",yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and note anything needing management follow-up.",yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]},
     check:"Health Inspection is saved with Not Applicable when there was no visit, Passed when it passed, or Failed when it failed, plus initials and Complete checked.",
-    contacts:["jamo","loretta"], completeLabel:"Health check saved"
+    contacts:["jamo","store-manager"], completeLabel:"Health check saved"
   },
   {
     id:"gas-inspection", title:"Gas Dispenser Inspection Task", short:"Open State Inspection of Gas Dispensers from Task List.", category:"2593 Task List",
@@ -135,7 +135,7 @@ export const guideTasks = [
       {title:"Choose No or Yes below",detail:"Use the matching directions before moving on."}
     ],
     decision:{question:"Was there a state inspection of the gas dispensers?",noTitle:"No inspection: choose Not Applicable",noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],yesTitle:"Yes, there was an inspection",yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and document anything needing management follow-up.",yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]},
-    check:"State Inspection of Gas Dispensers is saved with Not Applicable when there was no inspection, Passed when it passed, or Failed when it failed, plus initials and Complete checked.", contacts:["jamo","loretta"], completeLabel:"Gas check saved"
+    check:"State Inspection of Gas Dispensers is saved with Not Applicable when there was no inspection, Passed when it passed, or Failed when it failed, plus initials and Complete checked.", contacts:["jamo","store-manager"], completeLabel:"Gas check saved"
   },
   {
     id:"receipt-sort", title:"Sort Yesterday’s Receipt Bags", short:"Empty every cashier bag and group the receipts before End of Day.", category:"Paperwork",
@@ -188,7 +188,7 @@ export const guideTasks = [
       {title:"Confirm the Cashiers tab opened",detail:"You should see the cashier rows along with Balance, Finalize, and Search controls. Do not finalize anything yet."},
       {title:"Stop if the pattern is wrong",detail:"If yesterday is not Pending, or an older day is unexpectedly open, do not force anything closed just to get past the screen."}
     ],
-    check:"Yesterday showed Pending, older days showed Closed, and double-clicking the correct row opened the Cashiers tab without anything being finalized.", contacts:["jamo","loretta"], completeLabel:"Pending day opened"
+    check:"Yesterday showed Pending, older days showed Closed, and double-clicking the correct row opened the Cashiers tab without anything being finalized.", contacts:["jamo","store-manager"], completeLabel:"Pending day opened"
   },
   {
     id:"paperwork-packet", title:"Build the Paperwork Packet", short:"Put yesterday’s reports and receipts in the correct order.", category:"Paperwork",
@@ -231,7 +231,7 @@ export const guideTasks = [
       {title:"Use yesterday’s ending numbers",detail:"Enter yesterday’s matching lottery ending numbers into the ending fields."},
       {title:"Check each beginning/ending pair",detail:"Make sure every beginning number is paired with the correct ending number before moving to the next page. Scratcher tickets start at 0 and count upward through the book, so do not read the sequence backward."}
     ],
-    check:"A new lottery audit is open and yesterday’s beginning and ending lottery numbers are entered in the correct matching fields.", contacts:["jamo","loretta"], completeLabel:"Lottery audit started"
+    check:"A new lottery audit is open and yesterday’s beginning and ending lottery numbers are entered in the correct matching fields.", contacts:["jamo","store-manager"], completeLabel:"Lottery audit started"
   },
   {
     id:"lottery-books", title:"Enter Lottery Book Counts", short:"Use the locked black box counts on page two.", category:"Lottery",
@@ -273,9 +273,9 @@ export const guideTasks = [
       yesSteps:["Make one last scan of the entered numbers.","Finalize the audit.","Enter your initials."],
       noTitle:"Do not finalize it yet",
       noText:"Treat this as an entry check first, then an escalation if the numbers still do not make sense.",
-      noSteps:["Re-check yesterday’s beginning and ending numbers.","Re-check the page-2 counts against the locked black box.","Use delete/reset if an entry is wrong, then correct it.","Call Jamo first for a lottery-system or chain issue.","If it is still more than a couple tickets or more than $20, stop and contact Jamo or Loretta before finalizing."]
+      noSteps:["Re-check yesterday’s beginning and ending numbers.","Re-check the page-2 counts against the locked black box.","Use delete/reset if an entry is wrong, then correct it.","Call Jamo first for a lottery-system or chain issue.","If it is still more than a couple tickets or more than $20, stop and contact Jamo or your current store GM before finalizing."]
     },
-    check:"The audit is at 0 tickets and $0 variance, or any exception has been understood/escalated before finalizing.", contacts:["jamo","loretta"], completeLabel:"Lottery audit finalized"
+    check:"The audit is at 0 tickets and $0 variance, or any exception has been understood/escalated before finalizing.", contacts:["jamo","store-manager"], completeLabel:"Lottery audit finalized"
   },
   {
     id:"safe-deposit", title:"Reconcile Safe Report to End of Day", short:"Match your Paid Ins and the deposit across both.", category:"Cash / Safe",
@@ -300,7 +300,7 @@ export const guideTasks = [
       noText:"Do not finalize anything yet. Identify the failed comparison, then check Drawers / Full Till.",
       noSteps:["Note whether the mismatch is Paid In, Paid Out, or deposit.","Leave the Safe Report and End of Day available for comparison.","Check your other terminal row before assuming money is missing.","Open Drawers / Full Till next.","Look for an unfinalized drawer or an incorrect till entry before escalating."]
     },
-    check:"Your Paid Ins, any applicable Paid Outs, and the deposit agree between the Safe Report and End of Day, or the mismatch has been identified for the next check.", contacts:["jamo","loretta"], completeLabel:"Reports reconciled"
+    check:"Your Paid Ins, any applicable Paid Outs, and the deposit agree between the Safe Report and End of Day, or the mismatch has been identified for the next check.", contacts:["jamo","store-manager"], completeLabel:"Reports reconciled"
   },
   {
     id:"drawer-mismatch", title:"Fix a Safe / EOD Mismatch", short:"Check the failed comparison before escalating.", category:"Cash / Safe",
@@ -313,9 +313,9 @@ export const guideTasks = [
       {title:"Look for the specific incorrect entry",detail:"Compare the related Paid In, Paid Out, and deposit information with the Safe Report."},
       {title:"Correct only the problem you can identify",detail:"If you find the cause, use the normal store process to correct that specific issue.",more:"A physically completed Paid In that was never recorded is different from a made-up adjustment. Correct only a real, explainable transaction. Do not change an unrelated drawer, till, or deposit amount just to force a balance."},
       {title:"Run the same comparison again",detail:"After a correction, re-check your Paid Ins, any applicable Paid Outs, and the deposit on both sides."},
-      {title:"Escalate if you still cannot explain it",detail:"Notify Jamo first, then Loretta. Richard is for district-level escalation when it is actually needed."}
+      {title:"Escalate if you still cannot explain it",detail:"Notify Jamo first, then your current store GM. Richard is for district-level escalation when it is actually needed."}
     ],
-    check:"The failed comparison now agrees on both sides, or the unexplained mismatch has been escalated instead of guessed at.", contacts:["jamo","loretta","richard"], completeLabel:"Mismatch checked"
+    check:"The failed comparison now agrees on both sides, or the unexplained mismatch has been escalated instead of guessed at.", contacts:["jamo","store-manager","richard"], completeLabel:"Mismatch checked"
   },
   {
     id:"tender-totals", title:"Verify Tender Totals", short:"Lottery and lotto sales reports should reconcile to tender totals.", category:"Cash / Safe",
@@ -328,7 +328,7 @@ export const guideTasks = [
       {title:"Read paid-out lines separately",detail:"Separate paid-out lines usually represent one or a small number of individual paid-out transactions."},
       {title:"Investigate before finalizing",detail:"If the numbers do not agree, do not finalize End of Day until you understand the mismatch or have escalated it."}
     ],
-    check:"Lottery and lotto sales make sense against tender totals, including any normal Coupon-tender activity.", contacts:["jamo","loretta"], completeLabel:"Tender totals verified"
+    check:"Lottery and lotto sales make sense against tender totals, including any normal Coupon-tender activity.", contacts:["jamo","store-manager"], completeLabel:"Tender totals verified"
   },
   {
     id:"finalize-eod", title:"Finalize Deposit and End of Day", short:"Drop Safe → Deposit → cashiers → End of Day.", category:"Bookwork",
@@ -343,7 +343,7 @@ export const guideTasks = [
       {title:"Complete End of Day",detail:"Once the cashiers and deposit are correct, complete End of Day."},
       {title:"Do one last sanity check",detail:"Before leaving the screen, make sure you closed the correct business day and nothing obvious is still showing unresolved."}
     ],
-    check:"The correct business day is closed, required cashiers are finalized, and the deposit/tenders were reconciled before completion.", contacts:["jamo","loretta"], completeLabel:"End of Day finalized"
+    check:"The correct business day is closed, required cashiers are finalized, and the deposit/tenders were reconciled before completion.", contacts:["jamo","store-manager"], completeLabel:"End of Day finalized"
   },
   {
     id:"power-inventory", title:"Power Inventory 30-for-30", short:"Count backstock and the matching on-floor inventory.", category:"After Bookwork",

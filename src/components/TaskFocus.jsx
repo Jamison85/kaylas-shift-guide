@@ -33,7 +33,7 @@ function Decision({ decision, answer, onChange }) {
   );
 }
 
-const callableContactIds = new Set(["jamo", "loretta"]);
+const callableContactIds = new Set(["jamo", "store-manager"]);
 const phoneDigits = (value = "") => value.replace(/\D/g, "");
 const phoneHref = (value = "") => `${value.trim().startsWith("+") ? "+" : ""}${phoneDigits(value)}`;
 
@@ -56,7 +56,7 @@ function Contacts({ ids = [] }) {
   const [draftNumber, setDraftNumber] = useState("");
   const pairedIds = [...new Set(ids)];
   const jamoIndex = pairedIds.indexOf("jamo");
-  if (jamoIndex !== -1 && !pairedIds.includes("loretta")) pairedIds.splice(jamoIndex + 1, 0, "loretta");
+  if (jamoIndex !== -1 && !pairedIds.includes("store-manager")) pairedIds.splice(jamoIndex + 1, 0, "store-manager");
   const unique = pairedIds.map((id) => [id, contacts[id]]).filter(([, contact]) => contact);
 
   const startEditing = (id) => {
@@ -155,9 +155,10 @@ function HelpDetails({ task, decisionAnswer, step }) {
   );
 }
 
-export default function TaskFocus({ task, index, total, done, mode, decisionAnswer, canComplete, onDecisionChange, onDoneNext, onBack, till, tillPaused, tillCue }) {
+export default function TaskFocus({ task, index, total, done, mode, decisionAnswer, canComplete, onDecisionChange,
+  onDoneNext, onBack, till, tillPaused, tillCue, targetStep, onStepViewed, onAskTill }) {
   const taskPercent = Math.round(((index + 1) / total) * 100);
-  const [selectedStep, setSelectedStep] = useState();
+  const [selectedStep, setSelectedStep] = useState(targetStep);
   const [explanation, setExplanation] = useState(null);
   const [spokenTask, setSpokenTask] = useState(null);
   const [inPlaceCue, setInPlaceCue] = useState(null);
@@ -185,17 +186,19 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   const completeLabel = displayTitle.length <= 22 ? `Complete ${displayTitle} →` : "Complete this task →";
 
   useEffect(() => {
-    setSelectedStep(undefined);
+    setSelectedStep(targetStep);
     setExplanation(null);
     setSpokenTask(null);
     setInPlaceCue(null);
-  }, [task.id, mode]);
+  }, [task.id, mode, targetStep]);
 
   useLayoutEffect(() => {
     taskScroll.current.scrollTop = 0;
-    heading.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "auto" });
-  }, [task.id]);
+    const step = taskScroll.current.querySelector(`[data-guide-step="${targetStep}"]`);
+    (step || heading.current)?.focus({ preventScroll: true });
+    step?.closest("li").scrollIntoView({ block: "start" });
+  }, [task.id, targetStep]);
 
   const openExplanation = (trigger, label, title, body, step = null) => {
     explanationTrigger.current = trigger;
@@ -208,8 +211,9 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   };
 
   const toggleStep = (stepIndex) => {
-    const opening = expandedStep !== stepIndex;
+    const opening = mode === "quick" || expandedStep !== stepIndex;
     setSelectedStep(opening ? stepIndex : null);
+    if (opening) onStepViewed(stepIndex);
     if (opening && showTill && work !== "critical" && till.preference === "full") {
       setInPlaceCue({ kind: "detail", key: Symbol("detail"), taskId: task.id });
     }
@@ -276,6 +280,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
                     <button
                       type="button"
                       className="step-toggle"
+                      data-guide-step={stepIndex}
                       aria-expanded={isExpanded}
                       aria-controls={isExpanded ? detailsId : undefined}
                       onClick={() => toggleStep(stepIndex)}
@@ -296,7 +301,10 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
                     )}
                   </>
                 ) : (
-                  <div className="quick-step-row"><b>{stepIndex + 1}</b><strong>{step.title}</strong></div>
+                  <button type="button" className="quick-step-row" data-guide-step={stepIndex}
+                    aria-pressed={selectedStep === stepIndex} onClick={() => toggleStep(stepIndex)}>
+                    <b>{stepIndex + 1}</b><strong>{step.title}</strong>
+                  </button>
                 )}
               </li>
             );
@@ -325,8 +333,9 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
         {task.decision && !canComplete && <p className="completion-gate">Answer the Yes / No question above before moving on.</p>}
       </article>
 
-      <footer className={`guided-footer ${index === 0 ? "guided-footer--single" : ""}`}>
-        {index > 0 && <button type="button" className="guided-back" onClick={onBack}>← Back</button>}
+      <footer className={`guided-footer ${onBack ? "" : "guided-footer--single"}`}>
+        {onBack && <button type="button" className="guided-back" onClick={onBack}>← Back</button>}
+        <button type="button" className="guided-ask" aria-haspopup="dialog" onClick={onAskTill}>Ask Till</button>
         <button type="button" className={done ? "complete done-next" : "primary done-next"} disabled={!canComplete} onClick={onDoneNext}>
           {index === total - 1 ? "Finish morning" : done ? "Next task →" : completeLabel}
         </button>

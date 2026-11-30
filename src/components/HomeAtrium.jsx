@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import atriumStill from "../till/art/till-atrium.webp";
-import askClip from "../till/art/till-ask.mp4";
 import tubeClip from "../till/art/till-tube-note.mp4";
 import noteArrival from "../till/art/till-note-arrival.webp";
 import welcomeClip from "../till/art/till-welcome.mp4";
@@ -11,7 +10,6 @@ const welcomeKey = "before-rush-workspace-welcome";
 const reduceMotion = "(prefers-reduced-motion: reduce)";
 const scenes = {
   welcome: { src: welcomeClip },
-  ask: { src: askClip, replyTime: 1.05 },
   tube: { src: tubeClip, replyTime: 9.04 },
 };
 let welcomedInPage = false;
@@ -68,29 +66,25 @@ function AtriumKey({ engaged, children, ...props }) {
   );
 }
 
-export default function HomeAtrium({ showTill, animate, welcome, paused, reply, talking, tubeNote, onTalk, onReceiveTubeNote, taskCard, children }) {
+export default function HomeAtrium({ showTill, animate, welcome, paused, reply, tubeNote, onAskTill, onReceiveTubeNote, taskCard, children }) {
   const [phase, setPhase] = useState(() => animate && welcome && !paused && canPlayWelcome() ? "loading" : "still");
   const [clip, setClip] = useState("welcome");
   const [workspaceReached, setWorkspaceReached] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [animateArrival, setAnimateArrival] = useState(false);
   const videoRef = useRef(null);
-  const pendingReply = useRef(null);
+  const pendingNote = useRef(false);
   const active = phase === "loading" || phase === "playing";
   const busy = clip !== "welcome" && (phase !== "still" || animateArrival);
   const { src, replyTime } = scenes[clip];
 
   const deliverReply = useCallback((arriving = false) => {
-    const request = pendingReply.current;
-    if (!request) return;
-    pendingReply.current = null;
+    if (!pendingNote.current) return;
+    pendingNote.current = false;
     setWaiting(false);
-    if (request === "ask") onTalk();
-    else {
-      setAnimateArrival(arriving);
-      onReceiveTubeNote();
-    }
-  }, [onTalk, onReceiveTubeNote]);
+    setAnimateArrival(arriving);
+    onReceiveTubeNote();
+  }, [onReceiveTubeNote]);
 
   const finishClip = useCallback(() => {
     videoRef.current?.pause();
@@ -98,29 +92,21 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
     setPhase(current => current === "playing" ? "fading" : current === "loading" ? "still" : current);
   }, [deliverReply]);
 
-  const interact = (request) => {
-    if (busy || pendingReply.current) return;
-    if ((request === "ask" && talking) || !animate || paused || !canPlayClip()) {
-      if (request === "ask") onTalk();
-      else {
-        setAnimateArrival(false);
-        onReceiveTubeNote();
-      }
+  const sendNote = () => {
+    if (busy || pendingNote.current) return;
+    if (!animate || paused || !canPlayClip()) {
+      setAnimateArrival(false);
+      onReceiveTubeNote();
       return;
     }
     videoRef.current?.pause();
-    const startClip = () => {
-      pendingReply.current = request;
-      setWaiting(true);
-      setClip(request);
-      setPhase("loading");
-    };
-    if (request !== "tube") {
-      startClip();
-      return;
-    }
     // Mount and play from the tap so mobile browsers can allow the sound.
-    flushSync(startClip);
+    flushSync(() => {
+      pendingNote.current = true;
+      setWaiting(true);
+      setClip("tube");
+      setPhase("loading");
+    });
     const video = videoRef.current;
     video?.play().catch(() => {
       if (videoRef.current !== video) return;
@@ -206,7 +192,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
               <video key={clip} ref={videoRef} src={src} aria-hidden="true" autoPlay muted={clip !== "tube"} playsInline disablePictureInPicture
                 onPlaying={() => setPhase(current => current === "loading" ? "playing" : current)}
                 onTimeUpdate={replyTime ? event => {
-                  if (event.currentTarget.currentTime >= replyTime) deliverReply(clip === "tube");
+                  if (event.currentTarget.currentTime >= replyTime) deliverReply(true);
                 } : undefined}
                 onEnded={() => {
                   if (clip === "welcome") setWorkspaceReached(true);
@@ -217,10 +203,10 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
         )}
         {children}
         {showTill && (!tubeNote || waiting) && (
-          <aside className={`atrium-till${talking && !waiting ? " atrium-till--answer" : ""}`} aria-label="Till">
+          <aside className="atrium-till" aria-label="Till">
             <div className="atrium-till__reply" id="home-till-reply" role="status">
               <span>Till</span>
-              <p>{waiting ? (clip === "tube" ? "Sending your note…" : "Checking what’s next…") : reply}</p>
+              <p>{waiting ? "Sending your note…" : reply}</p>
             </div>
           </aside>
         )}
@@ -234,15 +220,14 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
       {taskCard}
       {showTill && (
         <div className="atrium-controls" role="group" aria-label="Till controls">
-          <AtriumKey onClick={() => interact("ask")} aria-pressed={talking} disabled={busy}
-            engaged={talking || (busy && clip === "ask")}>
+          <AtriumKey onClick={onAskTill} aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
               <path d="M8 9h8m-8 4h5" />
             </svg>
             Ask Till
           </AtriumKey>
-          <AtriumKey onClick={() => interact("tube")} disabled={busy} engaged={busy && clip === "tube"}>
+          <AtriumKey onClick={sendNote} disabled={busy} engaged={busy && clip === "tube"}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <rect x="5" y="8" width="14" height="8" rx="4" transform="rotate(-35 12 12)" />
               <path d="m9 9 4.6 6.5M4 8l3-2m10 13 3-2" />

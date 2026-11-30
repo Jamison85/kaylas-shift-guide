@@ -333,15 +333,9 @@
 
 [data-welcome="playing"] .atrium-till { visibility: hidden; }
 
-.atrium-till--answer {
-  width: min(65%, 310px);
-  border-color: color-mix(in srgb, var(--highlight) 58%, transparent);
-}
-
 .atrium-till__reply { padding: 10px 12px; }
 .atrium-till__reply span { color: var(--highlight); font-size: 0.7rem; font-weight: 800; }
 .atrium-till__reply p { margin: 2px 0 0; font-size: 0.77rem; line-height: 1.35; }
-.atrium-till--answer p { font-size: 0.86rem; }
 
 .atrium-controls {
   --control-panel: #302943;
