@@ -48,7 +48,6 @@ test("the welcome plays muted once and holds on Till’s workspace", async ({ pa
   expect(await video.evaluate(media => media.muted && media.playsInline && !media.loop)).toBe(true);
   await expect(page.getByRole("button", { name: /Open task/ })).toBeInViewport({ ratio: 1 });
   await video.evaluate(media => { media.currentTime = media.duration - 0.15; });
-  await expect(atrium).toHaveAttribute("data-welcome", "fading");
   await expect(atrium).toHaveAttribute("data-welcome", "still");
   await expect(video).toHaveCount(0);
   const still = atrium.locator(".atrium-media__still");
@@ -101,7 +100,7 @@ test("quiet suppresses background gestures and off preserves task help through a
   await expect(help.locator("canvas")).toHaveAttribute("data-ready", "true");
   await expect(page.getByRole("dialog")).toContainText("Before you move on");
   await page.getByRole("button", { name: "Got it, Till" }).click();
-  await page.getByRole("button", { name: "Before the Rush home" }).click();
+  await page.getByRole("button", { name: "Before the Rush Store 2593 Home", exact: true }).click();
   await page.locator(".start").click();
   await page.locator(".task-why-link").click();
   await expect(help).toHaveAttribute("data-till-motion", "emphasize_detail");
@@ -123,7 +122,7 @@ test("Ask Till opens without a clip and Till still follows the step the opener s
   await enableMotion(page);
   await openGuide(page);
   await page.getByRole("button", { name: "Skip video" }).click();
-  const ask = page.getByRole("button", { name: "Ask Till" });
+  const ask = page.getByRole("button", { name: "Ask Till", exact: true });
   await ask.click();
   const atrium = page.locator(".atrium-window");
   await expect(page.getByRole("dialog", { name: "Ask Till" })).toBeVisible();

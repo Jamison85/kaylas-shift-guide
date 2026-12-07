@@ -142,6 +142,27 @@ test("short-screen profile and explanation dialogs keep and return focus", async
   await expect(page.locator(".task-why-link")).toBeFocused();
 });
 
+test("the short-screen decision shortcut and Ask Till search keep keyboard focus in the flow", async ({ page }) => {
+  await start(page, { [dayKey]: JSON.stringify({ ...sample, mode: "learn" }) });
+  await page.setViewportSize({ width: 320, height: 610 });
+  await page.locator(".start").click();
+  const decision = page.getByRole("region", { name: "Does Register 2 need money?" });
+  await expect(page.locator(".done-next")).toBeDisabled();
+  await page.getByRole("button", { name: "Answer Yes or No to continue" }).click();
+  await expect(decision).toBeFocused();
+  await expect(decision.getByRole("button", { name: "No", exact: true })).toBeInViewport();
+  await decision.getByRole("button", { name: "No", exact: true }).click();
+  await expect(page.locator(".done-next")).toBeEnabled();
+
+  const ask = page.getByRole("button", { name: "Ask Till", exact: true });
+  await ask.click();
+  await page.getByRole("button", { name: "Find a task" }).click();
+  await page.getByRole("searchbox").fill("Safe Report");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(ask).toBeFocused();
+});
+
 test("the cached guide and fonts work offline through the final task", async ({ page, context }) => {
   await start(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

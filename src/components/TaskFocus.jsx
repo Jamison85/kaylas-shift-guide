@@ -5,11 +5,11 @@ import { contacts } from "../data/guide";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { taskTillSpot, workContext } from "../till/director";
 
-function Decision({ decision, answer, onChange }) {
+function Decision({ decision, answer, onChange, decisionRef }) {
   const steps = answer === "yes" ? decision.yesSteps : decision.noSteps;
 
   return (
-    <section className="decision" aria-label={decision.question}>
+    <section className="decision" ref={decisionRef} tabIndex={-1} aria-label={decision.question}>
       <div className="decision-kicker">Decision point</div>
       <strong>{decision.question}</strong>
       <div className="decision-buttons">
@@ -156,7 +156,7 @@ function HelpDetails({ task, decisionAnswer, step }) {
 }
 
 export default function TaskFocus({ task, index, total, done, mode, decisionAnswer, canComplete, onDecisionChange,
-  onDoneNext, onBack, till, tillPaused, tillCue, targetStep, onStepViewed, onAskTill }) {
+  onDoneNext, onBack, till, tillPaused, tillCue, targetStep, onStepViewed, onAskTill, advanced }) {
   const taskPercent = Math.round(((index + 1) / total) * 100);
   const [selectedStep, setSelectedStep] = useState(targetStep);
   const [explanation, setExplanation] = useState(null);
@@ -165,6 +165,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   const explanationTrigger = useRef(null);
   const heading = useRef(null);
   const taskScroll = useRef(null);
+  const decisionRef = useRef(null);
   const steps = task.steps.map(normalizedStep);
   const expandedStep = selectedStep === undefined && mode === "learn" ? 0 : selectedStep;
   const work = workContext(task);
@@ -181,7 +182,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
     ? task.decision[`${decisionAnswer}Text`] ?? task.decision.question
     : steps[expandedStep]?.more ?? steps[selectedStep]?.detail ?? task.purpose;
   const displayTitle = task.title.replace(/^Start with (?:the )?/i, "");
-  const thingsLabel = `${steps.length} ${steps.length === 1 ? "thing" : "things"} to check`;
+  const thingsLabel = `${steps.length} ${steps.length === 1 ? "step" : "steps"}`;
   const whyLabel = index === 0 ? "Ask Till why this comes first" : "Ask Till why this matters";
   const completeLabel = displayTitle.length <= 22 ? `Complete ${displayTitle} →` : "Complete this task →";
 
@@ -231,15 +232,14 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
 
   return (
     <section className="task-focus">
-      <article className="task-card" ref={taskScroll}>
-        <div className="task-progress" aria-hidden="true"><span style={{ width: `${taskPercent}%` }} /></div>
-        <header>
-          <span>Task {index + 1} of {total}</span>
-          {done && <span className="task-state task-state--done">✓ Completed</span>}
-        </header>
-
+      <article className="task-card" ref={taskScroll} data-mode={mode}>
         <section className={`task-intro ${atIntro ? "task-intro--with-till" : ""}`}>
-          <div className="task-intro__copy">
+          <div className="task-intro__copy" data-advanced={advanced || undefined}>
+            <div className="task-intro__index">
+              <span>Task {String(index + 1).padStart(2, "0")} <span className="task-intro__total">/ {total}</span></span>
+              <div className="task-progress" aria-hidden="true"><span style={{ "--task-position": taskPercent / 100 }} /></div>
+              {done && <span className="task-state task-state--done">✓ Completed</span>}
+            </div>
             <h1 ref={heading} tabIndex={-1}>{displayTitle.replace(/\bRegister 2\b/g, "Register\u00a02")}</h1>
             <p className="task-intro__summary">{task.short}</p>
           </div>
@@ -265,7 +265,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
         </section>
 
         <div className="steps-heading">
-          <strong>Do these in order</strong>
+          <h2>Do these in order</h2>
           <span>{thingsLabel}</span>
         </div>
 
@@ -286,7 +286,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
                       onClick={() => toggleStep(stepIndex)}
                     >
                       <b>{stepIndex + 1}</b>
-                      <span><strong>{step.title}</strong><small>{isExpanded ? "Hide detail" : "Show detail"}</small></span>
+                      <span><strong>{step.title}</strong></span>
                       <i aria-hidden="true">{isExpanded ? "−" : "+"}</i>
                     </button>
                     {isExpanded && (
@@ -311,7 +311,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
           })}
         </ol>
 
-        {task.decision && <Decision decision={task.decision} answer={decisionAnswer} onChange={onDecisionChange} />}
+        {task.decision && <Decision decision={task.decision} decisionRef={decisionRef} answer={decisionAnswer} onChange={onDecisionChange} />}
 
         {task.check && mode === "learn" && (
           <section className={`move-on-check${atCheck ? " move-on-check--with-till" : ""}`}>
@@ -330,10 +330,13 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
         {task.tip && mode === "learn" && <aside><small>Shift note</small><p>{task.tip}</p></aside>}
         <Contacts ids={task.contacts} />
 
-        {task.decision && !canComplete && <p className="completion-gate">Answer the Yes / No question above before moving on.</p>}
       </article>
 
       <footer className={`guided-footer ${onBack ? "" : "guided-footer--single"}`}>
+        {!canComplete && <button type="button" className="decision-jump" onClick={() => {
+          decisionRef.current?.focus({ preventScroll: true });
+          decisionRef.current?.scrollIntoView({ block: "start" });
+        }}>Answer Yes or No to continue <span aria-hidden="true">↗</span></button>}
         {onBack && <button type="button" className="guided-back" onClick={onBack}>← Back</button>}
         <button type="button" className="guided-ask" aria-haspopup="dialog" onClick={onAskTill}>Ask Till</button>
         <button type="button" className={done ? "complete done-next" : "primary done-next"} disabled={!canComplete} onClick={onDoneNext}>
@@ -343,17 +346,19 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
 
       {explanation && (
         <Modal className="panel-zoom" label={explanation.label} returnFocus={explanationTrigger} onClose={() => setExplanation(null)}>
-          <article className="explanation-card" onClick={(event) => event.stopPropagation()}>
-            <div className={`explanation-head ${till.preference === "off" ? "" : "explanation-head--with-till"}`}
-              data-till-surface={till.preference !== "off" ? "help" : undefined}>
-              <div><small>{explanation.label}</small><h2>{explanation.title}</h2></div>
-              <TillStage {...till} anchor="help" work={work}
-                cue={{ kind: work === "critical" ? "seriousHelp" : "help", key: explanation.key }} />
-            </div>
-            <p>{explanation.body}</p>
-            <HelpDetails task={task} decisionAnswer={decisionAnswer} step={explanation.step} />
-            <button type="button" onClick={() => setExplanation(null)} autoFocus>Got it, Till</button>
-          </article>
+          {dismiss => (
+            <article className="explanation-card" onClick={(event) => event.stopPropagation()}>
+              <div className={`explanation-head ${till.preference === "off" ? "" : "explanation-head--with-till"}`}
+                data-till-surface={till.preference !== "off" ? "help" : undefined}>
+                <div><small>{explanation.label}</small><h2>{explanation.title}</h2></div>
+                <TillStage {...till} anchor="help" work={work}
+                  cue={{ kind: work === "critical" ? "seriousHelp" : "help", key: explanation.key }} />
+              </div>
+              <p>{explanation.body}</p>
+              <HelpDetails task={task} decisionAnswer={decisionAnswer} step={explanation.step} />
+              <button type="button" onClick={dismiss} autoFocus>Got it, Till</button>
+            </article>
+          )}
         </Modal>
       )}
     </section>

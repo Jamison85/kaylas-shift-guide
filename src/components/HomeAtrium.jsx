@@ -66,7 +66,7 @@ function AtriumKey({ engaged, children, ...props }) {
   );
 }
 
-export default function HomeAtrium({ showTill, animate, welcome, paused, reply, tubeNote, onAskTill, onReceiveTubeNote, taskCard, children }) {
+export default function HomeAtrium({ showTill, animate, welcome, paused, reply, tubeNote, onAskTill, onReceiveTubeNote, taskCard, progress, children }) {
   const [phase, setPhase] = useState(() => animate && welcome && !paused && canPlayWelcome() ? "loading" : "still");
   const [clip, setClip] = useState("welcome");
   const [workspaceReached, setWorkspaceReached] = useState(false);
@@ -155,6 +155,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
   return (
     <section className={`home ${showTill ? "home--atrium" : "home--plain"}`}>
       <div className="atrium-window" data-welcome={clip === "welcome" ? phase : "still"}
+        data-arrived={workspaceReached || undefined}
         data-clip={phase !== "still" ? clip : undefined} data-clip-phase={phase}>
         {showTill && (
           <div className="atrium-media">
@@ -181,7 +182,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
                 }}>
                   {!waiting && (
                     <div className="atrium-delivery__readout" id="home-till-reply" role="status">
-                      <span>Till</span>
+                      <span><i aria-hidden="true" /> Tube received · Till</span>
                       {animateArrival ? <TypedNote text={tubeNote} /> : <p>{tubeNote}</p>}
                     </div>
                   )}
@@ -205,7 +206,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
         {showTill && (!tubeNote || waiting) && (
           <aside className="atrium-till" aria-label="Till">
             <div className="atrium-till__reply" id="home-till-reply" role="status">
-              <span>Till</span>
+              <span><i aria-hidden="true" /> Till</span>
               <p>{waiting ? "Sending your note…" : reply}</p>
             </div>
           </aside>
@@ -217,7 +218,10 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
           }}>Skip delivery</button>
         ) : phase === "playing" && <button type="button" className="atrium-skip" onClick={() => finishClip()}>Skip video</button>}
       </div>
-      {taskCard}
+      <div className="atrium-work">
+        {progress}
+        {taskCard}
+      </div>
       {showTill && (
         <div className="atrium-controls" role="group" aria-label="Till controls">
           <AtriumKey onClick={onAskTill} aria-haspopup="dialog">
