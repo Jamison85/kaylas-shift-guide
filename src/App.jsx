@@ -4,12 +4,15 @@ import HomeAtrium from "./components/HomeAtrium";
 import TillStage from "./components/TillStage";
 import TaskFocus from "./components/TaskFocus";
 import AskTill from "./components/AskTill";
+import { ConfirmInteraction, OperationalEmblem } from "./components/SignatureInteraction";
 import { closingLines, guideTasks, wisdomLines } from "./data/guide";
+import { stepText } from "./data/till-help";
 import { useLocalStorage, useStorageWarning } from "./hooks/useLocalStorage";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { createTillSession, getTillPreference } from "./till/director";
 import { createTillResident } from "./till/resident";
 import { tubeNotes } from "./till/scenery";
+import { workstationForGuide } from "./till/world";
 
 const APP_NAME = "Before the Rush";
 const PROFILE_KEY = "before-rush-profile";
@@ -86,8 +89,8 @@ function NameCard({ initialName = "", onSave, onCancel, onReset, till, onTillPre
     <section className={`name-card ${isEditor ? "name-card--editor" : ""} ${till.preference === "off" ? "no-till" : ""}`} onClick={(event) => event.stopPropagation()}>
       <div className="name-card__copy">
         <small>{isEditor ? "Profile & settings" : `${APP_NAME} · Store 2593`}</small>
-        <h1>{isEditor ? "Make it yours." : "Who’s opening today?"}</h1>
-        <p>{isEditor ? "Change the name used in greetings and milestones." : "Your guide will remember you on this device and make the morning feel a little less generic."}</p>
+        <h1 tabIndex={isEditor ? -1 : undefined} autoFocus={isEditor || undefined}>{isEditor ? "Your profile" : "Who’s opening today?"}</h1>
+        {!isEditor && <p>Till will remember your name on this device.</p>}
         <form onSubmit={submit}>
           <label htmlFor={isEditor ? "profile-name-edit" : "profile-name"}>What should I call you?</label>
           <input
@@ -98,7 +101,7 @@ function NameCard({ initialName = "", onSave, onCancel, onReset, till, onTillPre
             placeholder="Your name"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            autoFocus
+            autoFocus={!isEditor}
           />
           <div className="name-card__actions">
             <button type="submit" className="primary" disabled={!cleanName}>{isEditor ? "Save name" : "Make it mine"}</button>
@@ -156,8 +159,7 @@ function InstallCard({ canInstall, install, onContinue, till }) {
   return (
     <section className={`install-card install-card--${phase}`}>
       <div className="install-card__copy">
-        <small>{APP_NAME} · One quick setup</small>
-        <div className="install-card__badge"><InstallIcon /><span>Home screen</span></div>
+        <small>{APP_NAME} · Store 2593</small>
         <h1 ref={headingRef} tabIndex={phase === "intro" ? undefined : -1}>{heading}</h1>
         {phase === "intro" && (
           <p>Add this guide to your Home screen before we start. It opens like an app, so Till and the office are not squeezed under browser buttons.</p>
@@ -194,7 +196,6 @@ function InstallCard({ canInstall, install, onContinue, till }) {
           )}
           <button type="button" className="quiet" onClick={onContinue}>Continue in browser</button>
         </div>
-        <em>Set it up once. Then the guide opens like a real app.</em>
       </div>
       <TillStage {...till} anchor="onboarding" cue={phase === "installed" ? { kind: "finish", key: "installed" } : null} />
     </section>
@@ -223,15 +224,10 @@ export default function App() {
       document.removeEventListener("visibilitychange", checkDay);
     };
   }, []);
-  return (
-    <>
-      {storageWarning && <div className="storage-warning" role="alert">This browser couldn’t save your changes. Keep this tab open to keep using them.</div>}
-      <DailyGuide key={day} day={day} />
-    </>
-  );
+  return <DailyGuide key={day} day={day} storageWarning={storageWarning} />;
 }
 
-function DailyGuide({ day }) {
+function DailyGuide({ day, storageWarning }) {
   const [profile, setProfile] = useLocalStorage(PROFILE_KEY, emptyProfile);
   const displayName = typeof profile?.name === "string" ? profile.name.trim() : "";
   const fallback = useMemo(() => legacyProgress(day), [day]);
@@ -246,6 +242,7 @@ function DailyGuide({ day }) {
   const [tillSession] = useState(createTillSession);
   const [tillResident] = useState(createTillResident);
   const [tillEvent, setTillEvent] = useState(null);
+  const [completion, setCompletion] = useState(null);
   const [homeNote, setHomeNote] = useState(null);
   const [nextTubeNote, setNextTubeNote] = useLocalStorage(TUBE_NOTE_KEY, 0, normalizeTubeNoteIndex);
   const tillEventNumber = useRef(0);
@@ -253,6 +250,9 @@ function DailyGuide({ day }) {
   const resetTriggerRef = useRef(null);
   const askTillTriggerRef = useRef(null);
   const taskViewNumber = useRef(0);
+  const homeHeading = useRef(null);
+  const finishHeading = useRef(null);
+  const restoreHomeFocus = useRef(false);
   const { canInstall, isStandalone, install } = usePwaInstall();
 
   const wisdom = useMemo(() => pick(wisdomLines, `${day}-open`), [day]);
@@ -277,12 +277,19 @@ function DailyGuide({ day }) {
   const canResumeSaved = !completed.has(guideTasks[savedIndex].id) && !skippedTaskIds.has(guideTasks[savedIndex].id);
   const continueIndex = canResumeSaved ? savedIndex : resumeIndex;
   const continueStep = canResumeSaved ? progress.stepIndex : undefined;
-  const index = taskView?.returnTo ? taskView.index : savedIndex;
+  const index = taskView?.index ?? savedIndex;
   const task = guideTasks[index];
-  const nextTask = guideTasks[resumeIndex];
   const continueTask = guideTasks[continueIndex];
+  const resumeAction = stepText(continueTask.steps[continueStep]);
+  const queue = guideTasks.filter(item => !completed.has(item.id) && !skippedTaskIds.has(item.id));
+  const nextInQueue = queue.find(item => item !== continueTask);
+  const checkedOff = progress.completed.filter(id => !skippedTaskIds.has(id));
+  const lastCheckedOff = guideTasks.find(item => item.id === checkedOff.at(-1));
+  const desk = workstationForGuide({
+    task: continueTask, step: resumeAction, checkedOff: checkedOff.length, lastCheckedOff, finished: allDone,
+  });
   const helpTask = screen === "task" ? task : continueTask;
-  const taskStep = taskView?.returnTo ? taskView.stepIndex : progress.stepIndex;
+  const taskStep = taskView?.returnTo || index !== savedIndex ? taskView?.stepIndex : progress.stepIndex;
   const percent = Math.round((completedCount / guideTasks.length) * 100);
   const decisionAnswer = answers[task.id] || null;
   const canComplete = !task.decision || Boolean(decisionAnswer);
@@ -291,22 +298,30 @@ function DailyGuide({ day }) {
   const behindDialog = showProfile || showResetConfirm || showAskTill;
 
   useEffect(() => () => tillResident.dispose(), [tillResident]);
+  useEffect(() => {
+    if (screen === "complete") finishHeading.current?.focus({ preventScroll: true });
+    if (screen === "home" && restoreHomeFocus.current) {
+      restoreHomeFocus.current = false;
+      homeHeading.current?.focus({ preventScroll: true });
+    }
+  }, [screen]);
 
   const saveName = (name) => {
     setProfile((current) => ({ ...current, name }));
     setShowProfile(false);
   };
 
-  const go = (nextIndex, { stepIndex, returnTo } = {}) => {
+  const go = (nextIndex, { stepIndex, returnTo, activateDecision = false } = {}) => {
     const safeIndex = Math.max(0, Math.min(nextIndex, guideTasks.length - 1));
-    if (!returnTo) {
+    if (!returnTo && (!completed.has(guideTasks[safeIndex].id) || allDone)) {
       setProgress((current) => ({
         ...current,
         currentIndex: safeIndex,
         stepIndex: stepIndex ?? (current.currentIndex === safeIndex ? current.stepIndex : undefined),
       }));
     }
-    setTaskView({ index: safeIndex, stepIndex, returnTo, key: ++taskViewNumber.current });
+    setTaskView({ index: safeIndex, stepIndex, returnTo, activateDecision, key: ++taskViewNumber.current });
+    setCompletion(null);
     setTillEvent(null);
     setScreen("task");
   };
@@ -314,9 +329,13 @@ function DailyGuide({ day }) {
     tillEventNumber.current += 1;
     setTillEvent({ kind, taskId, key: `shift-${tillEventNumber.current}` });
   };
-  const startOrResume = () => go(resumeIndex);
+  const startOrResume = () => go(continueIndex, { stepIndex: continueStep });
   const goHome = () => {
-    if (screen !== "home") setHomeNote(null);
+    if (screen !== "home") {
+      restoreHomeFocus.current = true;
+      setHomeNote(null);
+    }
+    setCompletion(null);
     setTaskView(null);
     setScreen("home");
   };
@@ -326,7 +345,9 @@ function DailyGuide({ day }) {
   };
   const openHelpTask = (taskId, stepIndex) => {
     setShowAskTill(false);
-    go(guideTasks.findIndex(item => item.id === taskId), { stepIndex, returnTo: taskView?.returnTo ?? screen });
+    go(guideTasks.findIndex(item => item.id === taskId), {
+      stepIndex, returnTo: taskView?.returnTo ?? screen, activateDecision: true,
+    });
   };
   const resumeFromTill = () => {
     setShowAskTill(false);
@@ -366,6 +387,10 @@ function DailyGuide({ day }) {
     const nextCompleted = new Set([...completed, task.id, ...answerSkips]);
     let nextIndex = Math.min(index + 1, guideTasks.length - 1);
     while (nextIndex < guideTasks.length - 1 && answerSkips.includes(guideTasks[nextIndex].id)) nextIndex += 1;
+    if (completed.has(task.id) && !allDone) {
+      go(nextIndex, { stepIndex: nextIndex === savedIndex ? progress.stepIndex : undefined });
+      return;
+    }
     const finished = nextCompleted.size === guideTasks.length;
     setProgress((current) => ({
       ...current,
@@ -374,6 +399,7 @@ function DailyGuide({ day }) {
       stepIndex: undefined,
     }));
     setTaskView(null);
+    setCompletion(completed.has(task.id) ? null : task);
     if (finished) reactWithTill("finish", task.id);
     else if (Math.floor(nextCompleted.size / 5) > Math.floor(completed.size / 5)) {
       reactWithTill("milestone", guideTasks[nextIndex].id);
@@ -426,9 +452,16 @@ function DailyGuide({ day }) {
     setInstallGateSkipped(true);
   };
 
+  const storageAlert = storageWarning && (
+    <div className="storage-warning" role="alert">
+      This browser couldn’t save your changes. Keep this tab open to keep using them.
+    </div>
+  );
+
   if (!displayName && isMobileInstallTarget() && !isStandalone && !installGateSkipped) {
     return (
       <main className="name-gate scene-surface">
+        {storageAlert}
         <InstallCard canInstall={canInstall} install={install} onContinue={continueInBrowser} till={till} />
       </main>
     );
@@ -437,58 +470,88 @@ function DailyGuide({ day }) {
   if (!displayName) {
     return (
       <main className="name-gate scene-surface">
+        {storageAlert}
         <NameCard onSave={saveName} till={till} />
       </main>
     );
   }
 
   return (
-    <div className={`shell shell--${screen}${screen === "home" && showTill ? " shell--atrium" : ""}`}>
-      <header className="mini">
-        <button type="button" onClick={goHome} className="mini__brand" aria-label="Before the Rush home">
-          <i />
-          <span><b>{APP_NAME}</b><small>Opening guide · 2593</small></span>
-        </button>
-        <div className="mini__actions">
-          {canInstall && (
-            <button type="button" className="install-button" onClick={installApp} aria-label="Install Before the Rush on this phone">
-              <InstallIcon /><span>Install</span>
-            </button>
-          )}
-          <button type="button" ref={profileTriggerRef} className="profile-button" onClick={() => setShowProfile(true)} aria-label={`Open profile and settings, currently ${displayName}`}>
-            <b>{displayName.charAt(0).toUpperCase()}</b><span>{displayName}</span>
+    <div className={`shell shell--${screen}`}>
+      <div className="shell__top">
+        <header className="mini">
+          <button type="button" onClick={goHome} className="mini__brand">
+            <span className="mini__mark" aria-hidden="true"><i /></span>
+            <span>
+              <b>{APP_NAME}</b>
+              <small>Store 2593</small>
+              <span className="visually-hidden">Home</span>
+            </span>
           </button>
-          <div className="mode-toggle" role="group" aria-label="Guide detail mode">
-            <button type="button" aria-pressed={mode === "learn"} className={mode === "learn" ? "active" : ""} onClick={() => setMode("learn")}>Learn</button>
-            <button type="button" aria-pressed={mode === "quick"} className={mode === "quick" ? "active" : ""} onClick={() => setMode("quick")}>Quick</button>
+          <div className="mini__actions">
+            {canInstall && (
+              <button type="button" className="install-button" onClick={installApp} aria-label="Install Before the Rush on this phone">
+                <InstallIcon /><span>Install</span>
+              </button>
+            )}
+            <button type="button" ref={profileTriggerRef} className="profile-button" onClick={() => setShowProfile(true)} aria-label={`Open profile and settings, currently ${displayName}`}>
+              <b>{displayName.charAt(0).toUpperCase()}</b><span>{displayName}</span>
+            </button>
+            <div className="mode-toggle" role="group" aria-label="Guide detail mode">
+              <button type="button" aria-pressed={mode === "learn"} className={mode === "learn" ? "active" : ""} onClick={() => setMode("learn")}>Learn</button>
+              <button type="button" aria-pressed={mode === "quick"} className={mode === "quick" ? "active" : ""} onClick={() => setMode("quick")}>Quick</button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+        {storageAlert}
+      </div>
 
       <main className="content">
+        <div className="visually-hidden" role="status">
+          {completion && screen === "task" ? `${completion.title} complete.` : ""}
+        </div>
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
-            paused={behindDialog} tubeNote={homeNote} onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote}
+            paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
+            onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote} onClearTubeNote={() => setHomeNote(null)}
             reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
+            queue={nextInQueue && (
+              <section className="command-queue" aria-label="Opening guide queue">
+                <div className="command-queue__label"><h2>Opening guide</h2><span>{queue.length} remaining</span></div>
+                <button type="button" onClick={() => openHelpTask(nextInQueue.id)}>
+                  <span><small>Up next</small> <strong>{nextInQueue.title}</strong></span><span aria-hidden="true">›</span>
+                </button>
+              </section>
+            )}
+            progress={(
+              <div className="shift-progress" role="progressbar" aria-label="Opening shift progress" data-complete={allDone || undefined}
+                aria-valuenow={completedCount} aria-valuemax={guideTasks.length}
+                aria-valuetext={`${completedCount} of ${guideTasks.length} tasks complete`}>
+                <span>Shift progress</span>
+                <div className="shift-progress__track" aria-hidden="true"><i style={{ "--progress": percent / 100 }} /></div>
+                <span className="shift-progress__percent" aria-hidden="true">{percent}%</span>
+                <strong className="progress-status">{completedCount}/{guideTasks.length}</strong>
+              </div>
+            )}
             taskCard={(
-              <button type="button" className="start atrium-start" onClick={startOrResume}>
-                <span className="atrium-start__copy">
-                  <small>Task {resumeIndex + 1} of {guideTasks.length}</small>
-                  <strong>{nextTask.title}</strong>
+              <button type="button" className="start atrium-start" onClick={startOrResume} data-resume={Boolean(resumeAction) || undefined}>
+                <span className="signature-emblem-slot atrium-start__emblem">
+                  <OperationalEmblem kind={continueTask.decision?.modal?.emblem ?? "clipboard"} />
                 </span>
-                <span className="atrium-start__action">{allDone ? "Review task" : "Open task"} <span aria-hidden="true">→</span></span>
+                <span className="atrium-start__copy">
+                  <small><span className="visually-hidden">Open task · </span>{allDone ? "Review task" : resumeAction ? `Resume step ${continueStep + 1} of ${continueTask.steps.length}` : "Next action"}</small>
+                  <strong>{continueTask.title.replace(/^Start with (?:the )?/i, "")}</strong>
+                  {resumeAction && <span className="atrium-start__bookmark">{resumeAction}</span>}
+                </span>
+                <span className="atrium-start__action" aria-hidden="true"><span>→</span>{allDone ? "Review" : resumeAction ? "Resume" : "Open"}</span>
               </button>
             )}>
             <div className="home-head">
-              {completedCount > 0 && <small>Good morning, {displayName}</small>}
-              <h1>{allDone ? "Morning guide complete." : completedCount ? "Keep it moving." : `Good morning, ${displayName}`}</h1>
-              <div className="home-head__meta">
-                {!showTill && <p>{allDone ? "You’ve finished today’s opening guide." : completedCount ? `${completedCount} tasks finished. Pick up where you left off.` : wisdom}</p>}
-                <div className="progress-status" aria-label={`${percent}% complete`}>
-                  <span>{completedCount}<small>/{guideTasks.length}</small></span>
-                  <em>{percent}% done</em>
-                </div>
-              </div>
+              <h1 ref={homeHeading} tabIndex={-1}>
+                {allDone ? "Morning guide complete." : <>{"Good morning, "}<em>{displayName}.</em></>}
+              </h1>
+              <small>{allDone ? "Opening shift signed off" : "Your shift at Store 2593"}</small>
+              {!showTill && <p>{allDone ? closing : completedCount ? "Pick up where you left off." : wisdom}</p>}
             </div>
           </HomeAtrium>
         )}
@@ -499,14 +562,29 @@ function DailyGuide({ day }) {
             onDoneNext={doneAndNext} onBack={index > 0 || taskView?.returnTo ? goBack : undefined} till={till} tillPaused={behindDialog}
             tillCue={tillEvent?.taskId === task.id ? tillEvent : null}
             targetStep={taskView?.index === index ? taskView.stepIndex : undefined}
-            onStepViewed={rememberStep} onAskTill={openAskTill} />
+            activateDecision={taskView?.activateDecision} onStepViewed={rememberStep} onAskTill={openAskTill} completion={completion} />
         )}
 
         {screen === "complete" && (
           <section className="finish">
             <div className={`finish__card ${till.preference === "off" ? "no-till" : ""}`}>
-              <div className="finish__copy"><small>Morning guide complete</small><h1>{displayName}, you survived the paperwork.</h1><p>{closing}</p><div className="finish__actions"><button type="button" className="primary" onClick={goHome}>Back home</button><button type="button" onClick={requestReset}>Reset today</button></div></div>
-              <TillStage {...till} anchor="finish" cue={tillEvent} paused={behindDialog} />
+              <div className="finish__copy">
+                <div className="finish__stamp">
+                  <span className="signature-emblem-slot"><OperationalEmblem kind="seal" /></span>
+                  <div><small>Shift signed off</small><strong>{guideTasks.length} of {guideTasks.length} tasks complete</strong></div>
+                </div>
+                <h1 ref={finishHeading} tabIndex={-1}>{displayName}, you survived the paperwork.</h1>
+                <div className="finish__resolution">
+                  <div className="finish__details">
+                    <p>{closing}</p>
+                    <div className="finish__actions">
+                      <button type="button" className="primary" onClick={goHome}>Back home</button>
+                      <button type="button" onClick={requestReset}>Reset today</button>
+                    </div>
+                  </div>
+                  <TillStage {...till} anchor="finish" cue={tillEvent} paused={behindDialog} />
+                </div>
+              </div>
             </div>
           </section>
         )}
@@ -515,39 +593,34 @@ function DailyGuide({ day }) {
       {showAskTill && (
         <AskTill mode={mode} task={helpTask} answer={answers[helpTask.id]}
           stepIndex={screen === "task" ? taskStep : continueStep}
-          resumeTask={continueTask} resumeStep={continueStep} allDone={allDone}
+          resumeTask={continueTask} resumeStep={continueStep} allDone={allDone} showTill={showTill}
           returnFocus={askTillTriggerRef} onClose={() => setShowAskTill(false)}
           onResume={resumeFromTill} onOpenTask={openHelpTask} />
       )}
 
       {showProfile && (
         <Modal className="profile-overlay" label="Profile and settings" returnFocus={profileTriggerRef} onClose={() => setShowProfile(false)}>
-          <NameCard
-            initialName={displayName}
-            onSave={saveName}
-            onCancel={() => setShowProfile(false)}
-            till={till}
-            onTillPreferenceChange={(preference) => setProfile(current => ({ ...current, tillPreference: preference }))}
-            onReset={(event) => {
-              setShowProfile(false);
-              requestReset(event);
-            }}
-          />
+          {dismiss => (
+            <NameCard
+              initialName={displayName}
+              onSave={saveName}
+              onCancel={dismiss}
+              till={till}
+              onTillPreferenceChange={(preference) => setProfile(current => ({ ...current, tillPreference: preference }))}
+              onReset={(event) => {
+                setShowProfile(false);
+                requestReset(event);
+              }}
+            />
+          )}
         </Modal>
       )}
 
       {showResetConfirm && (
-        <Modal className="profile-overlay" labelledBy="reset-title" returnFocus={resetTriggerRef} onClose={() => setShowResetConfirm(false)}>
-          <section className="reset-card" onClick={(event) => event.stopPropagation()}>
-            <small>Reset today?</small>
-            <h2 id="reset-title">Start over from task one?</h2>
-            <p>This clears today’s answers and progress on this device. Your name and saved phone numbers stay put.</p>
-            <div>
-              <button type="button" onClick={() => setShowResetConfirm(false)} autoFocus>Keep my progress</button>
-              <button type="button" className="primary" onClick={reset}>Reset today</button>
-            </div>
-          </section>
-        </Modal>
+        <ConfirmInteraction label="Reset today" title="Start over from task one?" emblem={<OperationalEmblem kind="clock" />}
+          description="This clears today’s answers and progress on this device. Your name and saved phone numbers stay put."
+          cancelLabel="Keep my progress" confirmLabel="Reset today"
+          returnFocus={resetTriggerRef} onDismiss={() => setShowResetConfirm(false)} onConfirm={reset} />
       )}
 
       {installMessage && <div className="install-toast" role="status">{installMessage}</div>}

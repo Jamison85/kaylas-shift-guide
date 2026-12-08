@@ -5,6 +5,7 @@ import tubeClip from "../till/art/till-tube-note.mp4";
 import noteArrival from "../till/art/till-note-arrival.webp";
 import welcomeClip from "../till/art/till-welcome.mp4";
 import workspaceStill from "../till/art/till-workspace.webp";
+import { DeskConduit, DeskWindow, WorkstationFittings, WorldSignal } from "./TillWorld";
 
 const welcomeKey = "before-rush-workspace-welcome";
 const reduceMotion = "(prefers-reduced-motion: reduce)";
@@ -38,7 +39,7 @@ function TypedNote({ text }) {
   );
 }
 
-function AtriumKey({ engaged, children, ...props }) {
+function AtriumKey({ engaged, buttonRef, children, ...props }) {
   const [pressing, setPressing] = useState(false);
   const releaseTimer = useRef(null);
   useEffect(() => () => window.clearTimeout(releaseTimer.current), []);
@@ -53,7 +54,7 @@ function AtriumKey({ engaged, children, ...props }) {
   };
 
   return (
-    <button type="button" className="atrium-key" aria-controls="home-till-reply"
+    <button type="button" className="atrium-key" ref={buttonRef}
       data-pressing={pressing || undefined} data-engaged={engaged || undefined}
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0) return;
@@ -66,13 +67,17 @@ function AtriumKey({ engaged, children, ...props }) {
   );
 }
 
-export default function HomeAtrium({ showTill, animate, welcome, paused, reply, tubeNote, onAskTill, onReceiveTubeNote, taskCard, children }) {
+export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpen, reply, tubeNote, desk, onResume,
+  onAskTill, onReceiveTubeNote, onClearTubeNote, taskCard, progress, queue, children }) {
   const [phase, setPhase] = useState(() => animate && welcome && !paused && canPlayWelcome() ? "loading" : "still");
   const [clip, setClip] = useState("welcome");
   const [workspaceReached, setWorkspaceReached] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [animateArrival, setAnimateArrival] = useState(false);
+  const [viewDesk, setViewDesk] = useState(false);
   const videoRef = useRef(null);
+  const deskTrigger = useRef(null);
+  const tubeTrigger = useRef(null);
   const pendingNote = useRef(false);
   const active = phase === "loading" || phase === "playing";
   const busy = clip !== "welcome" && (phase !== "still" || animateArrival);
@@ -88,13 +93,14 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
 
   const finishClip = useCallback(() => {
     videoRef.current?.pause();
+    if (clip === "welcome") setWorkspaceReached(true);
     deliverReply();
     setPhase(current => current === "playing" ? "fading" : current === "loading" ? "still" : current);
-  }, [deliverReply]);
+  }, [clip, deliverReply]);
 
   const sendNote = () => {
     if (busy || pendingNote.current) return;
-    if (!animate || paused || !canPlayClip()) {
+    if (!animate || paused || viewDesk || !canPlayClip()) {
       setAnimateArrival(false);
       onReceiveTubeNote();
       return;
@@ -127,7 +133,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
     }
     const motion = window.matchMedia(reduceMotion);
     const checkVisibility = () => {
-      if (document.hidden || motion.matches || paused || !animate) {
+      if (document.hidden || motion.matches || paused || viewDesk || !animate) {
         if (active) finishClip();
         if (animateArrival) setAnimateArrival(false);
       }
@@ -139,7 +145,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
       motion.removeEventListener("change", checkVisibility);
       document.removeEventListener("visibilitychange", checkVisibility);
     };
-  }, [active, animate, animateArrival, clip, paused, finishClip]);
+  }, [active, animate, animateArrival, clip, paused, viewDesk, finishClip]);
 
   useEffect(() => {
     if (phase === "loading") {
@@ -152,15 +158,26 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
     }
   }, [clip, phase, finishClip]);
 
+  const hour = new Date().getHours();
+  const light = hour < 8 ? "dawn" : hour < 16 ? "day" : "evening";
+  const line = helpOpen ? "dispatch" : busy ? "sending" : tubeNote ? "received" : "ready";
+  const hallVisible = clip === "welcome" && active;
+
   return (
-    <section className={`home ${showTill ? "home--atrium" : "home--plain"}`}>
+    <section className={`home ${showTill ? "home--atrium" : "home--plain"}`} data-line={line}
+      data-desk-state={desk.state} data-arrival={clip === "welcome" && workspaceReached && phase === "fading" ? "handoff" : undefined}>
       <div className="atrium-window" data-welcome={clip === "welcome" ? phase : "still"}
+        data-arrived={workspaceReached || undefined}
+        data-light={light}
+        data-readout={tubeNote && !waiting ? "on" : undefined}
+        data-idle-light={animate && !paused && !viewDesk && phase === "still" && !tubeNote ? light : undefined}
         data-clip={phase !== "still" ? clip : undefined} data-clip-phase={phase}>
         {showTill && (
           <div className="atrium-media">
-            <img className={`atrium-media__still${workspaceReached ? " atrium-media__still--workspace" : ""}`}
-              src={workspaceReached ? workspaceStill : atriumStill}
+            <img className={`atrium-media__still${hallVisible ? "" : " atrium-media__still--workspace"}`}
+              src={hallVisible ? atriumStill : workspaceStill}
               width="720" height="1280" alt="" fetchPriority="high" />
+            {!hallVisible && !tubeNote && !busy && <WorkstationFittings />}
             <div className="atrium-delivery" data-open={Boolean(tubeNote) || undefined}
               data-waiting={waiting || undefined}
               data-arriving={animateArrival && !waiting || undefined}>
@@ -181,7 +198,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
                 }}>
                   {!waiting && (
                     <div className="atrium-delivery__readout" id="home-till-reply" role="status">
-                      <span>Till</span>
+                      <span><WorldSignal signal="received" /> Tube received · Till</span>
                       {animateArrival ? <TypedNote text={tubeNote} /> : <p>{tubeNote}</p>}
                     </div>
                   )}
@@ -194,40 +211,51 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
                 onTimeUpdate={replyTime ? event => {
                   if (event.currentTarget.currentTime >= replyTime) deliverReply(true);
                 } : undefined}
-                onEnded={() => {
-                  if (clip === "welcome") setWorkspaceReached(true);
-                  finishClip();
-                }} onError={() => finishClip()} />
+                onEnded={finishClip} onError={finishClip} />
             )}
           </div>
         )}
         {children}
         {showTill && (!tubeNote || waiting) && (
-          <aside className="atrium-till" aria-label="Till">
-            <div className="atrium-till__reply" id="home-till-reply" role="status">
-              <span>Till</span>
-              <p>{waiting ? "Sending your note…" : reply}</p>
-            </div>
-          </aside>
+          <div className={waiting ? "atrium-transmission" : "visually-hidden"} id="home-till-reply" role="status">
+            {waiting && <><WorldSignal signal="sending" /> Sending your note…</>}
+          </div>
         )}
         {animateArrival ? (
           <button type="button" className="atrium-skip atrium-skip--delivery" onClick={() => {
             setAnimateArrival(false);
             finishClip();
           }}>Skip delivery</button>
-        ) : phase === "playing" && <button type="button" className="atrium-skip" onClick={() => finishClip()}>Skip video</button>}
+        ) : phase === "playing" ? (
+          <button type="button" className="atrium-skip" onClick={() => finishClip()}>Skip video</button>
+        ) : tubeNote && !busy && (
+          <button type="button" className="atrium-skip" aria-controls="home-till-reply" onClick={() => {
+            onClearTubeNote();
+            tubeTrigger.current?.focus();
+          }}>Close tube note</button>
+        )}
       </div>
-      {taskCard}
+      <div className="atrium-work">
+        {showTill && <DeskConduit />}
+        {progress}
+        {taskCard}
+      </div>
       {showTill && (
-        <div className="atrium-controls" role="group" aria-label="Till controls">
-          <AtriumKey onClick={onAskTill} aria-haspopup="dialog">
+        <div className="atrium-controls" role="group" aria-label="Till controls" data-line={line}>
+          <AtriumKey onClick={onAskTill} engaged={helpOpen} aria-haspopup="dialog" aria-expanded={helpOpen}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
               <path d="M8 9h8m-8 4h5" />
             </svg>
             Ask Till
           </AtriumKey>
-          <AtriumKey onClick={sendNote} disabled={busy} engaged={busy && clip === "tube"}>
+          <AtriumKey buttonRef={deskTrigger} onClick={() => setViewDesk(true)} aria-haspopup="dialog" aria-expanded={viewDesk}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 19h16M6 19v-5a6 6 0 0 1 12 0v5M3 8h3m12 0h3M12 3v3M5.6 4.6l2 2m10.8-2-2 2" />
+            </svg>
+            Visit Till
+          </AtriumKey>
+          <AtriumKey buttonRef={tubeTrigger} onClick={sendNote} disabled={busy} engaged={busy && clip === "tube"} aria-controls="home-till-reply">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <rect x="5" y="8" width="14" height="8" rx="4" transform="rotate(-35 12 12)" />
               <path d="m9 9 4.6 6.5M4 8l3-2m10 13 3-2" />
@@ -236,6 +264,9 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
           </AtriumKey>
         </div>
       )}
+      {queue}
+      {viewDesk && showTill && <DeskWindow desk={desk} light={light} reply={reply} returnFocus={deskTrigger}
+        onClose={() => setViewDesk(false)} onResume={() => { setViewDesk(false); onResume(); }} />}
     </section>
   );
 }

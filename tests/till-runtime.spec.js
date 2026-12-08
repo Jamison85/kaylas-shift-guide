@@ -48,7 +48,6 @@ test("the welcome plays muted once and holds on Till’s workspace", async ({ pa
   expect(await video.evaluate(media => media.muted && media.playsInline && !media.loop)).toBe(true);
   await expect(page.getByRole("button", { name: /Open task/ })).toBeInViewport({ ratio: 1 });
   await video.evaluate(media => { media.currentTime = media.duration - 0.15; });
-  await expect(atrium).toHaveAttribute("data-welcome", "fading");
   await expect(atrium).toHaveAttribute("data-welcome", "still");
   await expect(video).toHaveCount(0);
   const still = atrium.locator(".atrium-media__still");
@@ -57,7 +56,7 @@ test("the welcome plays muted once and holds on Till’s workspace", async ({ pa
   await page.reload();
   await expect(atrium).toHaveAttribute("data-welcome", "still");
   await expect(video).toHaveCount(0);
-  await expect(still).toHaveAttribute("src", /till-atrium-/);
+  await expect(still).toHaveAttribute("src", /till-workspace-/);
 });
 
 test("the opener can leave mid-clip and Till performs distinct actions during the shift", async ({ page }) => {
@@ -101,7 +100,7 @@ test("quiet suppresses background gestures and off preserves task help through a
   await expect(help.locator("canvas")).toHaveAttribute("data-ready", "true");
   await expect(page.getByRole("dialog")).toContainText("Before you move on");
   await page.getByRole("button", { name: "Got it, Till" }).click();
-  await page.getByRole("button", { name: "Before the Rush home" }).click();
+  await page.getByRole("button", { name: "Before the Rush Store 2593 Home", exact: true }).click();
   await page.locator(".start").click();
   await page.locator(".task-why-link").click();
   await expect(help).toHaveAttribute("data-till-motion", "emphasize_detail");
@@ -123,14 +122,16 @@ test("Ask Till opens without a clip and Till still follows the step the opener s
   await enableMotion(page);
   await openGuide(page);
   await page.getByRole("button", { name: "Skip video" }).click();
-  const ask = page.getByRole("button", { name: "Ask Till" });
+  const ask = page.getByRole("button", { name: "Ask Till", exact: true });
   await ask.click();
   const atrium = page.locator(".atrium-window");
   await expect(page.getByRole("dialog", { name: "Ask Till" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "dispatch");
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
   await expect(atrium.locator("video")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(ask).toBeFocused();
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "ready");
   await page.locator(".start").click();
   const task = page.locator(actor("task"));
   await expect(task.locator("canvas")).toHaveAttribute("data-ready", "true");
@@ -152,7 +153,7 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await enableMotion(page);
   await openGuide(page, { completed: ["store-walk"] });
   const atrium = page.locator(".atrium-window");
-  const trigger = page.getByRole("button", { name: "Tube note" });
+  const trigger = page.getByRole("button", { name: "Tube note", exact: true });
   const reply = page.locator("#home-till-reply");
   await trigger.press("Enter");
   await expect(atrium).toHaveAttribute("data-clip", "tube");
@@ -160,6 +161,7 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await expect(atrium.locator("video")).toHaveJSProperty("muted", false);
   await expect(trigger).toBeDisabled();
   await expect(reply).toContainText("Sending your note");
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "sending");
   await expect(page.getByRole("button", { name: /Open task/ })).toBeInViewport({ ratio: 1 });
   await expect(atrium.locator(".atrium-delivery")).not.toHaveAttribute("data-open");
   await expect(atrium.locator(".atrium-delivery__readout")).toContainText(tubeNotes[0], { timeout: 12000 });
@@ -174,16 +176,20 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await expect(atrium.locator(".atrium-delivery")).not.toHaveAttribute("data-arriving");
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
   await expect(reply).toContainText(tubeNotes[0]);
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "received");
   await trigger.click();
   await page.getByRole("button", { name: "Skip video" }).click();
   await expect(atrium.locator(".atrium-delivery__readout")).toContainText(tubeNotes[1]);
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
+  await page.getByRole("button", { name: "Close tube note" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByRole("button", { name: "Visit Till", exact: true })).toBeVisible();
 });
 
 test("the tube delivers immediately in quiet and reduced-motion modes", async ({ page }) => {
   await enableMotion(page);
   await openGuide(page, { preference: "quiet" });
-  const trigger = page.getByRole("button", { name: "Tube note" });
+  const trigger = page.getByRole("button", { name: "Tube note", exact: true });
   await trigger.press("Enter");
   await expect(page.locator("#home-till-reply")).toContainText(tubeNotes[0]);
   await expect(page.locator(".atrium-media video")).toHaveCount(0);
@@ -198,8 +204,9 @@ test("the tube delivers immediately in quiet and reduced-motion modes", async ({
   await expect(page.locator(".atrium-window")).toHaveAttribute("data-welcome", "still");
   const launch = await page.locator(".atrium-start__action").boundingBox();
   const controls = page.getByRole("group", { name: "Till controls" });
-  await expect(controls.getByRole("button")).toHaveCount(2);
+  await expect(controls.getByRole("button")).toHaveCount(3);
   await expect(controls.getByRole("button", { name: "Ask Till" })).toBeInViewport({ ratio: 1 });
+  await expect(controls.getByRole("button", { name: "Visit Till" })).toBeInViewport({ ratio: 1 });
   await expect(trigger).toBeInViewport({ ratio: 1 });
   const dock = await controls.boundingBox();
   expect(launch.y + launch.height).toBeLessThan(dock.y);

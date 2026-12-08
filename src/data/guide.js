@@ -39,12 +39,13 @@ export const guideTasks = [
     purpose:"Have Register 2 open and ready before the opening cashier steps away so you can use it to ring customers during the break.",
     location:"Register 2 + Smart Safe.",
     steps:[
-      {title:"Open Register 2",detail:"Get Register 2 open before the opening cashier goes on break."},
+      {title:"Open Register 2",detail:"Get Register 2 open before the opening cashier goes on break.",notice:{tone:"timing",emblem:"clock",label:"Before the opener’s break"}},
       {title:"Check the money already inside",detail:"Decide whether Register 2 needs funding before you use it to ring customers.",more:"Register 2 will usually need money because no one has used it yet. Check first anyway; adding cash it does not need only creates more reconciliation work later."},
       {title:"Choose Yes or No below",detail:"If it needs money, follow the Smart Safe and Paid In directions. If it already has enough, keep it open and ready for break coverage."}
     ],
     decision:{
       question:"Does Register 2 need money?",
+      emblem:"safe",
       noTitle:"Register 2 already has enough money",
       noText:"Do not remove extra money from the safe and do not enter a Paid In.",
       noSteps:["Leave the existing cash alone.","Keep Register 2 open and ready to ring customers during the break."],
@@ -92,10 +93,11 @@ export const guideTasks = [
     location:"Office lottery box → scratcher display up front → office.",
     steps:[
       {title:"Review the scratcher display check",detail:"Use what you saw up front to identify the empty slots and the exact books the cashier is out of."},
-      {title:"Choose Yes or No below",detail:"If there are empty slots, pull those books from the lottery box and fill them before starting the 2593 work."}
+      {title:"Confirm the empty slots",detail:"If there are empty slots, pull those books from the lottery box and fill them before starting the 2593 work.",decisionAction:"open"}
     ],
     decision:{
       question:"Did you find any empty scratcher slots?",
+      modal:{label:"Scratcher display",emblem:"ticket",noLabel:"Display is full",yesLabel:"Empty slots found",noDescription:"Leave the books in the box",yesDescription:"Refill the matching slots"},
       noTitle:"The display is full",
       noText:"Do not pull extra books just to have them sitting up front.",
       noSteps:["Leave the lottery books in the locked box.","Continue to the back-office computer."],
@@ -116,11 +118,20 @@ export const guideTasks = [
       {title:"Use Log In if the fields are missing",detail:"If the username and password fields are not showing, select Log In at the bottom of the screen in the taskbar."},
       {title:"Enter the 2593 login",detail:"Enter 2593 in the username field, enter the store password, and sign in."},
       {title:"Find Task List at the bottom left",detail:"On the 2593 landing page, look under Task List and Today in the lower-left area of the screen."},
-      {title:"Open Health Inspection",detail:"Select the task labeled Health Inspection."},
-      {title:"Read the inspection question",detail:"The task window asks, ‘Did you have an Inspection?’ The dropdown contains Passed, Failed, and Not Applicable."},
-      {title:"Choose No or Yes below",detail:"Use the decision buttons in this guide, then follow the matching directions before you mark this task complete."}
+      {title:"Open Health Inspection",detail:"Select the task labeled Health Inspection.",decisionAction:"open"},
+      {title:"Set the inspection result",detail:"In the 2593 task window, find the dropdown under ‘Did you have an Inspection?’",decisionAction:"result"},
+      {title:"Initial, check Complete, and save",detail:"After setting the result, enter your initials, check Complete, and select Save.",decisionAction:"finish"}
     ],
-    decision:{question:"Was there a Health Department visit?",noTitle:"No visit: choose Not Applicable",noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],yesTitle:"Yes, there was a visit",yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and note anything needing management follow-up.",yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]},
+    decision:{
+      question:"Was there a Health Department visit?",
+      modal:{label:"Health Inspection",emblem:"clipboard",noLabel:"No visit",yesLabel:"Visit occurred",yesDescription:"Report the visit result"},
+      noTitle:"No visit: choose Not Applicable",
+      noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",
+      noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],
+      yesTitle:"Yes, there was a visit",
+      yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and note anything needing management follow-up.",
+      yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]
+    },
     check:"Health Inspection is saved with Not Applicable when there was no visit, Passed when it passed, or Failed when it failed, plus initials and Complete checked.",
     contacts:["jamo","store-manager"], completeLabel:"Health check saved"
   },
@@ -130,11 +141,20 @@ export const guideTasks = [
     steps:[
       {title:"Stay signed into 2593",detail:"Do not log out after saving Health Inspection."},
       {title:"Return to the bottom-left Task List",detail:"Under Today, find the remaining inspection task."},
-      {title:"Open State Inspection of Gas Dispensers",detail:"Select the task using the exact label shown in the Task List."},
-      {title:"Read the inspection question",detail:"Confirm whether there was an actual state inspection of the gas dispensers. The dropdown contains Passed, Failed, and Not Applicable."},
-      {title:"Choose No or Yes below",detail:"Use the matching directions before moving on."}
+      {title:"Open State Inspection of Gas Dispensers",detail:"Select the task using the exact label shown in the Task List.",decisionAction:"open"},
+      {title:"Set the inspection result",detail:"Use the dropdown in the state inspection task window.",decisionAction:"result"},
+      {title:"Initial, check Complete, and save",detail:"After setting the result, enter your initials, check Complete, and select Save.",decisionAction:"finish"}
     ],
-    decision:{question:"Was there a state inspection of the gas dispensers?",noTitle:"No inspection: choose Not Applicable",noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],yesTitle:"Yes, there was an inspection",yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and document anything needing management follow-up.",yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]},
+    decision:{
+      question:"Was there a state inspection of the gas dispensers?",
+      modal:{label:"Gas Dispenser Inspection",emblem:"dispenser",noLabel:"No inspection",yesLabel:"Inspection occurred",yesDescription:"Report the inspection result"},
+      noTitle:"No inspection: choose Not Applicable",
+      noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",
+      noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],
+      yesTitle:"Yes, there was an inspection",
+      yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and document anything needing management follow-up.",
+      yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]
+    },
     check:"State Inspection of Gas Dispensers is saved with Not Applicable when there was no inspection, Passed when it passed, or Failed when it failed, plus initials and Complete checked.", contacts:["jamo","store-manager"], completeLabel:"Gas check saved"
   },
   {
@@ -264,10 +284,16 @@ export const guideTasks = [
     steps:[
       {title:"Check ticket over/under",detail:"The normal result is 0 tickets over or under."},
       {title:"Check the dollar variance",detail:"The normal dollar result is $0 variance."},
-      {title:"Choose Yes or No below",detail:"Use the variance shown on the audit. The app will give you the correct normal or correction path."}
+      {title:"Confirm the lottery variance",detail:"Use the variance shown on the audit to confirm whether both totals are zero.",decisionAction:"open"}
     ],
     decision:{
       question:"Does it show 0 tickets over/under and $0 variance?",
+      modal:{
+        label:"Lottery variance",emblem:"ticket",
+        noLabel:"Variance found",yesLabel:"Both totals are zero",
+        noDescription:"A ticket count or dollar amount is off",yesDescription:"Both totals are zero"
+      },
+      exceptionOn:"no",
       yesTitle:"The audit reconciles",
       yesText:"Finalize the lottery audit with your initials, then continue.",
       yesSteps:["Make one last scan of the entered numbers.","Finalize the audit.","Enter your initials."],
@@ -292,6 +318,7 @@ export const guideTasks = [
     ],
     decision:{
       question:"Do your Paid Ins, applicable Paid Outs, and the deposit agree on both sides?",
+      emblem:"safe",exceptionOn:"no",
       yesTitle:"The reports reconcile",
       yesText:"Good. Skip Drawers / Full Till and continue to the tender totals.",
       yesSteps:["Leave the matching entries alone.","Continue to Verify Tender Totals."],
@@ -306,7 +333,7 @@ export const guideTasks = [
     id:"drawer-mismatch", title:"Fix a Safe / EOD Mismatch", short:"Check the failed comparison before escalating.", category:"Cash / Safe",
     purpose:"Find the specific drawer or till issue behind a Paid In, Paid Out, or deposit mismatch.", location:"End of Day → Cashiers and Drawers / Full Till, with the Safe Report beside you.",
     steps:[
-      {title:"Name the mismatch first",detail:"Be clear whether Paid In, Paid Out, or the deposit failed to match before changing anything."},
+      {title:"Name the mismatch first",detail:"Be clear whether Paid In, Paid Out, or the deposit failed to match before changing anything.",notice:{tone:"exception",emblem:"safe",label:"Before making a correction"}},
       {title:"Re-check every row under your name",detail:"Make sure a second terminal row under your name is not holding the amount that seemed to be missing."},
       {title:"Open Drawers / Full Till",detail:"This is the first place to look for an unfinalized or incorrect drawer/till entry."},
       {title:"Look for an unfinalized drawer",detail:"Check whether a cashier drawer or till is still open, Pending, or not fully finalized."},
@@ -339,7 +366,7 @@ export const guideTasks = [
       {title:"Final-check the deposit",detail:"Make sure the deposit you are about to finalize still matches the Safe Report."},
       {title:"Return to Cashiers",detail:"Go back to the Cashiers tab for the correct business-day batch."},
       {title:"Finalize the required cashier rows",detail:"Finalize the cashier drawers/tills only after their reconciliation is complete.",more:"The photographed Cashiers screen uses the Status column along with the Finalize control. Work through the required cashier rows and confirm that the expected rows no longer remain Pending; do not finalize an unresolved mismatch simply to change the status."},
-      {title:"Read the warning list",detail:"Check for a real unresolved warning before closing the business day. Do not ignore a warning just because this software looks old enough to rent a car."},
+      {title:"Read the warning list",detail:"Check for a real unresolved warning before closing the business day. Do not ignore a warning just because this software looks old enough to rent a car.",notice:{tone:"exception",emblem:"safe",label:"Before closing the day"}},
       {title:"Complete End of Day",detail:"Once the cashiers and deposit are correct, complete End of Day."},
       {title:"Do one last sanity check",detail:"Before leaving the screen, make sure you closed the correct business day and nothing obvious is still showing unresolved."}
     ],
@@ -349,7 +376,7 @@ export const guideTasks = [
     id:"power-inventory", title:"Power Inventory 30-for-30", short:"Count backstock and the matching on-floor inventory.", category:"After Bookwork",
     purpose:"Move out of office bookwork and into the first center-store inventory task with the handheld.", location:"Handheld → Power Inventory.",
     steps:[
-      {title:"Take the handheld",detail:"Once morning bookwork is complete, grab the handheld you use for Power Inventory."},
+      {title:"Take the handheld",detail:"Once morning bookwork is complete, grab the handheld you use for Power Inventory.",notice:{tone:"transition",emblem:"crate",label:"From bookwork to inventory"}},
       {title:"Open Power Inventory",detail:"Go into the Power Inventory function on the handheld."},
       {title:"Start the 30-for-30 work",detail:"Open the 30-for-30 inventory/counting task."},
       {title:"Count the backstock",detail:"Enter the actual backstock quantity for each item you are working."},
