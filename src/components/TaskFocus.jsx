@@ -180,6 +180,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   const modal = task.decision?.modal;
   const resultIndex = task.steps.findIndex(step => step.decisionAction === "result");
   const branchSteps = decisionAnswer && task.decision?.[`${decisionAnswer}Steps`];
+  const branchException = decisionAnswer && decisionAnswer === task.decision?.exceptionOn;
   const work = workContext(task);
   const showTill = till.preference !== "off" && (mode === "learn" || tillCue?.kind === "milestone");
   const spot = taskTillSpot(task, work, till.preference, mode);
@@ -355,7 +356,9 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
                 {isExpanded && (
                   <div className="step-detail" id={detailsId}>
                     {hasDecisionResult ? (
-                      <SignatureNotice tone="transition" emblem={modal.emblem} title={task.decision[`${decisionAnswer}Title`]}>
+                      <SignatureNotice tone={branchException ? "exception" : "transition"}
+                        emblem={modal.emblem} title={task.decision[`${decisionAnswer}Title`]}>
+                        {branchException && <p>{task.decision[`${decisionAnswer}Text`]}</p>}
                         <ol>{branchSteps.map(instruction => <li key={instruction}>{instruction}</li>)}</ol>
                       </SignatureNotice>
                     ) : step.decisionAction === "finish" && branchSteps ? (
@@ -430,7 +433,8 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
           label={modal.label} question={task.decision.question} emblem={<OperationalEmblem kind={modal.emblem} />}
           options={[
             { value: "no", label: "No", description: modal.noDescription ?? "Choose Not Applicable", icon: <i className="decision-dash" />,
-              guidance: { title: task.decision.noTitle, steps: task.decision.noSteps } },
+              guidance: { title: task.decision.noTitle, steps: task.decision.noSteps,
+                text: task.decision.exceptionOn === "no" ? task.decision.noText : undefined } },
             { value: "yes", label: "Yes", description: modal.yesDescription, icon: <i className="decision-check" />,
               guidance: { title: task.decision.yesTitle, steps: task.decision.yesSteps } },
           ]}

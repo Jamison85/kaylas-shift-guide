@@ -331,6 +331,32 @@ test("the scratcher decision appears after the display check and keeps the selec
   expect(progress).toMatchObject({ completed, stepIndex: 1, answers: { "lottery-refill": "yes" } });
 });
 
+for (const { answer, mode, description, instruction } of [
+  { answer: "yes", mode: "learn", description: "Both totals are zero", instruction: "Finalize the audit." },
+  { answer: "no", mode: "quick", description: "A ticket count or dollar amount is off", instruction: "Call Jamo first for a lottery-system or chain issue." },
+]) {
+  test(`the lottery variance popup keeps the ${answer} procedure in ${mode} mode`, async ({ page }) => {
+    const currentIndex = guideTasks.findIndex(task => task.id === "lottery-variance");
+    const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+    await start(page, { [dayKey]: JSON.stringify({ currentIndex, completed, mode, answers: {} }) });
+    await page.locator(".start").click();
+    const step = page.getByRole("button", { name: /Confirm the lottery variance/ });
+    const dialog = page.getByRole("dialog", { name: "Does it show 0 tickets over/under and $0 variance?" });
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator(".decision")).toHaveCount(0);
+    await step.click();
+    await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+    await dialog.getByText(description, { exact: true }).click();
+    await expect(dialog).toContainText(instruction);
+    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(step).toBeFocused();
+    await expect(page.locator(".step-detail .signature-notice")).toContainText(instruction);
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject({
+      completed, stepIndex: 2, answers: { "lottery-variance": answer },
+    });
+  });
+}
+
 test("the cached guide and fonts work offline through the final task", async ({ page, context }) => {
   await start(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

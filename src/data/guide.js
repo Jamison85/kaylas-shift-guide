@@ -284,11 +284,16 @@ export const guideTasks = [
     steps:[
       {title:"Check ticket over/under",detail:"The normal result is 0 tickets over or under."},
       {title:"Check the dollar variance",detail:"The normal dollar result is $0 variance."},
-      {title:"Choose Yes or No below",detail:"Use the variance shown on the audit. The app will give you the correct normal or correction path."}
+      {title:"Confirm the lottery variance",detail:"Use the variance shown on the audit to confirm whether both totals are zero.",decisionAction:"open"}
     ],
     decision:{
       question:"Does it show 0 tickets over/under and $0 variance?",
-      emblem:"ticket",exceptionOn:"no",
+      modal:{
+        label:"Lottery variance",emblem:"ticket",
+        noLabel:"Variance found",yesLabel:"Both totals are zero",
+        noDescription:"A ticket count or dollar amount is off",yesDescription:"Both totals are zero"
+      },
+      exceptionOn:"no",
       yesTitle:"The audit reconciles",
       yesText:"Finalize the lottery audit with your initials, then continue.",
       yesSteps:["Make one last scan of the entered numbers.","Finalize the audit.","Enter your initials."],
