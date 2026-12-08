@@ -142,6 +142,55 @@ test("reviewing a completed task keeps the bookmark in the active task", async (
   });
 });
 
+test("Till’s desk reflects the saved place and the next guide check-off", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "safe-deposit");
+  const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+  const saved = { currentIndex, completed, mode: "learn", answers: {}, stepIndex: 3 };
+  await start(page, { [dayKey]: JSON.stringify(saved) });
+  const desk = page.getByRole("button", { name: /^Till’s desk/ });
+  const dialog = page.getByRole("dialog", { name: "Till’s desk" });
+  await expect(desk).toContainText("Place held");
+  await desk.click();
+  await expect(dialog).toContainText("Accounting and records");
+  await expect(dialog).toContainText("Compare your Paid Ins");
+  await expect(dialog.getByRole("heading", { name: `${completed.length} checked off in the guide` })).toBeVisible();
+  const drawer = dialog.getByText("Desk drawer", { exact: true });
+  await page.keyboard.press("Shift+Tab");
+  await expect(drawer).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toContainText("The binder still weighs four pounds.");
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Close Till’s desk" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(desk).toBeFocused();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject(saved);
+
+  await page.reload();
+  await desk.click();
+  await expect(dialog).toContainText("Compare your Paid Ins");
+  await dialog.getByRole("button", { name: "Resume this step" }).click();
+  await expect(page.getByRole("button", { name: /Compare your Paid Ins/ })).toBeFocused();
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.locator(".done-next").click();
+  await expect(page.locator(".task-handoff")).toContainText("Filed in the guide");
+  await page.locator(".mini__brand").click();
+  await desk.click();
+  await expect(dialog).toContainText("Last checked off · Reconcile Safe Report to End of Day");
+  await expect(dialog).toContainText("Fix a Safe / EOD Mismatch");
+});
+
+test("the desk files only checked-off tasks when the guide is signed off", async ({ page }) => {
+  const completed = guideTasks.map(task => task.id);
+  await start(page, { [dayKey]: JSON.stringify({
+    currentIndex: guideTasks.length - 1, completed, mode: "learn", answers: { "safe-deposit": "yes" },
+  }) });
+  await page.getByRole("button", { name: /^Till’s desk/ }).click();
+  const desk = page.getByRole("dialog", { name: "Till’s desk" });
+  await expect(desk).toContainText("Guide signed off");
+  await expect(desk).toContainText(`${completed.length - 1} checked off in the guide`);
+  await expect(desk.getByRole("region", { name: "Closed guide" })).toBeVisible();
+});
+
 test("a failed write remains usable across screens and can be saved on the next edit", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {

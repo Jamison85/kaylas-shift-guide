@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
 import Modal from "./Modal";
+import { DispatchLabel } from "./TillWorld";
 import "./decision-modal.css";
 import "./signature-interaction.css";
 
@@ -40,7 +41,7 @@ export function SignatureDialog({ label, title, emblem, onDismiss, returnFocus, 
           <div className="decision-modal__scroll">
             <header className="decision-modal__header">
               {emblem}
-              {label && <p className="decision-modal__label">{label}</p>}
+              {label && <DispatchLabel className="decision-modal__label">Dispatch · {label}</DispatchLabel>}
               <h2 id={id}>{title}</h2>
             </header>
             {description && <p className="signature-dialog__description">{description}</p>}
@@ -76,6 +77,7 @@ export function FieldNote({ category, title, children }) {
         <span className="till-field-note__crease" aria-hidden="true" />
       </summary>
       <p>{children}</p>
+      <small className="till-field-note__archive">Till’s archives</small>
     </details>
   );
 }

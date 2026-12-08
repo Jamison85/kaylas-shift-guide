@@ -44,7 +44,9 @@ export default function Modal({ className, label, labelledBy, onClose, returnFoc
       return;
     }
     if (event.key !== "Tab") return;
-    const controls = [...ref.current.querySelectorAll("button:enabled, input:enabled, select:enabled, a[href]")]
+    const controls = [...ref.current.querySelectorAll(
+      "button:enabled, input:enabled, select:enabled, a[href], details > summary:first-of-type",
+    )]
       .filter(control => control.tabIndex >= 0 && control.getClientRects().length);
     const first = controls[0];
     const last = controls[controls.length - 1];

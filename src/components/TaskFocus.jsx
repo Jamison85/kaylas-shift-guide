@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import DecisionModal from "./DecisionModal";
 import { FieldNote, OperationalEmblem, SignatureNotice } from "./SignatureInteraction";
+import { StationLabel } from "./TillWorld";
+import { departmentForTask } from "../till/world";
 import Modal from "./Modal";
 import TillStage from "./TillStage";
 import { contacts } from "../data/guide";
@@ -181,6 +183,9 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   const resultIndex = task.steps.findIndex(step => step.decisionAction === "result");
   const branchSteps = decisionAnswer && task.decision?.[`${decisionAnswer}Steps`];
   const branchException = decisionAnswer && decisionAnswer === task.decision?.exceptionOn;
+  const department = departmentForTask(task);
+  const needsAttention = currentInstruction?.notice?.tone === "timing"
+    || (branchException && currentInstruction?.decisionAction === "open");
   const work = workContext(task);
   const showTill = till.preference !== "off" && (mode === "learn" || tillCue?.kind === "milestone");
   const spot = taskTillSpot(task, work, till.preference, mode);
@@ -291,13 +296,15 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
             <div className="task-intro__index">
               <span>Task {String(index + 1).padStart(2, "0")} <span className="task-intro__total">/ {total}</span></span>
               <div className="task-progress" aria-hidden="true"><span style={{ "--task-position": taskPercent / 100 }} /></div>
+              <StationLabel department={department} signal={needsAttention ? "attention" : "ready"} />
               {done && <span className="task-state task-state--done">✓ Completed</span>}
             </div>
             <h1 ref={heading} tabIndex={-1}>{displayTitle.replace(/\bRegister 2\b/g, "Register\u00a02")}</h1>
             <p className="task-intro__summary">{task.short}</p>
           </div>
           {completion && (
-            <SignatureNotice className="task-handoff" tone="completion" emblem="seal" title={completion.completeLabel} />
+            <SignatureNotice key={completion.id} className="task-handoff" tone="completion" emblem="seal"
+              label="Filed in the guide" title={completion.completeLabel} />
           )}
           <div className="task-intro__support" data-till-surface={atIntro ? spot : undefined}>
             <div className="task-intro__context">

@@ -126,10 +126,12 @@ test("Ask Till opens without a clip and Till still follows the step the opener s
   await ask.click();
   const atrium = page.locator(".atrium-window");
   await expect(page.getByRole("dialog", { name: "Ask Till" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "dispatch");
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
   await expect(atrium.locator("video")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(ask).toBeFocused();
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "ready");
   await page.locator(".start").click();
   const task = page.locator(actor("task"));
   await expect(task.locator("canvas")).toHaveAttribute("data-ready", "true");
@@ -151,7 +153,7 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await enableMotion(page);
   await openGuide(page, { completed: ["store-walk"] });
   const atrium = page.locator(".atrium-window");
-  const trigger = page.getByRole("button", { name: "Tube note" });
+  const trigger = page.getByRole("button", { name: "Tube note", exact: true });
   const reply = page.locator("#home-till-reply");
   await trigger.press("Enter");
   await expect(atrium).toHaveAttribute("data-clip", "tube");
@@ -159,6 +161,7 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await expect(atrium.locator("video")).toHaveJSProperty("muted", false);
   await expect(trigger).toBeDisabled();
   await expect(reply).toContainText("Sending your note");
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "sending");
   await expect(page.getByRole("button", { name: /Open task/ })).toBeInViewport({ ratio: 1 });
   await expect(atrium.locator(".atrium-delivery")).not.toHaveAttribute("data-open");
   await expect(atrium.locator(".atrium-delivery__readout")).toContainText(tubeNotes[0], { timeout: 12000 });
@@ -173,16 +176,20 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await expect(atrium.locator(".atrium-delivery")).not.toHaveAttribute("data-arriving");
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
   await expect(reply).toContainText(tubeNotes[0]);
+  await expect(page.getByRole("group", { name: "Till controls" })).toHaveAttribute("data-line", "received");
   await trigger.click();
   await page.getByRole("button", { name: "Skip video" }).click();
   await expect(atrium.locator(".atrium-delivery__readout")).toContainText(tubeNotes[1]);
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
+  await page.getByRole("button", { name: "Close tube note" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Till’s desk/ })).toBeVisible();
 });
 
 test("the tube delivers immediately in quiet and reduced-motion modes", async ({ page }) => {
   await enableMotion(page);
   await openGuide(page, { preference: "quiet" });
-  const trigger = page.getByRole("button", { name: "Tube note" });
+  const trigger = page.getByRole("button", { name: "Tube note", exact: true });
   await trigger.press("Enter");
   await expect(page.locator("#home-till-reply")).toContainText(tubeNotes[0]);
   await expect(page.locator(".atrium-media video")).toHaveCount(0);

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Modal from "./Modal";
 import { SignatureNotice } from "./SignatureInteraction";
+import { DispatchLabel } from "./TillWorld";
+import { departmentForTask } from "../till/world";
 import { guideTasks } from "../data/guide";
 import { findHelp, getAdvice, problems, stepText } from "../data/till-help";
 import tillAtDesk from "../till/art/peep-work.webp";
@@ -57,7 +59,10 @@ export default function AskTill({ mode, task, answer, stepIndex, resumeTask, res
       {dismiss => (
         <article className="ask-till">
           <header className="ask-till__header" data-till={showTill || undefined}>
-            <div><small>Shift help</small><h2 id="ask-till-title">Ask Till</h2></div>
+            <div>
+              <DispatchLabel className="ask-till__origin">Dispatch · {departmentForTask(task).short}</DispatchLabel>
+              <h2 id="ask-till-title">Ask Till</h2>
+            </div>
             {showTill && <img src={tillAtDesk} alt="" width="425" height="510" />}
             <button type="button" className="ask-till__close" aria-label="Close Ask Till" onClick={dismiss} autoFocus>×</button>
           </header>

@@ -29,8 +29,7 @@
     url("../till/art/till-back-office.webp") center 42% / cover no-repeat;
 }
 
-.ask-till__header small {
-  display: block;
+.ask-till__header .ask-till__origin {
   margin-bottom: 4px;
   color: var(--highlight);
   font-size: .67rem;

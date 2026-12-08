@@ -12,6 +12,7 @@ import { usePwaInstall } from "./hooks/usePwaInstall";
 import { createTillSession, getTillPreference } from "./till/director";
 import { createTillResident } from "./till/resident";
 import { tubeNotes } from "./till/scenery";
+import { workstationForGuide } from "./till/world";
 
 const APP_NAME = "Before the Rush";
 const PROFILE_KEY = "before-rush-profile";
@@ -280,6 +281,11 @@ function DailyGuide({ day, storageWarning }) {
   const task = guideTasks[index];
   const continueTask = guideTasks[continueIndex];
   const resumeAction = stepText(continueTask.steps[continueStep]);
+  const checkedOff = progress.completed.filter(id => !skippedTaskIds.has(id));
+  const lastCheckedOff = guideTasks.find(item => item.id === checkedOff.at(-1));
+  const desk = workstationForGuide({
+    task: continueTask, step: resumeAction, checkedOff: checkedOff.length, lastCheckedOff, finished: allDone,
+  });
   const helpTask = screen === "task" ? task : continueTask;
   const taskStep = taskView?.returnTo || index !== savedIndex ? taskView?.stepIndex : progress.stepIndex;
   const percent = Math.round((completedCount / guideTasks.length) * 100);
@@ -504,7 +510,8 @@ function DailyGuide({ day, storageWarning }) {
         </div>
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
-            paused={behindDialog} tubeNote={homeNote} onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote}
+            paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
+            onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote} onClearTubeNote={() => setHomeNote(null)}
             reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
             progress={(
               <div className="shift-progress" role="progressbar" aria-label="Opening shift progress" data-complete={allDone || undefined}

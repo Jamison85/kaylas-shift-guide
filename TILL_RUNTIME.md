@@ -15,3 +15,11 @@ The Home tube can play during a pause or send a note on demand. A frame describe
 Operational copy lives in `src/data/guide.js`. The service worker precaches the hashed rig, still, and textures alongside the app. Its existing update cycle lets open shifts finish on their current build.
 
 The pre-overhaul production revision is on `backup/pre-till-animation-overhaul-2026-11-26`.
+
+## The connected workplace
+
+Home uses the approved atrium and workstation art. The desk window shows the current guide bookmark, the most recently checked-off task, and the guide’s sign-off state. These are projections of the existing progress record. Skipped branches do not add to the file tray. Resuming from the desk uses the same bookmark as Home and Ask Till.
+
+Floor operations, accounting and records, and inventory and logistics identify the guide’s areas of work. They share the existing workspace art. Ask Till and the decision dialogs use the same dispatch indicator as the existing tube port, which changes when a note is sending or received. Field Notes carry the archives mark.
+
+The optional desk view uses a still and a short CSS shutter. Reduced motion opens it immediately. Neither opening the desk nor viewing its drawer changes guide data. The guide has no defined clock deadlines or connection to store systems, so the world reflects guide activity only.
