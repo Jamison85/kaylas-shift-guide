@@ -1,6 +1,8 @@
 import { useId } from "react";
 import Modal from "./Modal";
 import workspaceStill from "../till/art/till-workspace.webp";
+import conduit from "../till/art/desk-conduit.webp";
+import fittings from "../till/art/workstation-fittings.webp";
 import "./till-world.css";
 
 export function WorldSignal({ signal = "ready" }) {
@@ -22,22 +24,20 @@ export function StationLabel({ department, signal }) {
   );
 }
 
-export function DeskPeek({ desk, onOpen }) {
+export function DeskConduit() {
   return (
-    <button type="button" className="desk-peek" data-desk-state={desk.state} onClick={onOpen} aria-haspopup="dialog">
-      <span className="desk-peek__lens">
-        <img src={workspaceStill} alt="" width="720" height="1280" decoding="async" />
-      </span>
-      <span className="desk-peek__label">
-        <strong>Till’s desk</strong>
-        <small><WorldSignal signal={desk.state} />{desk.status}</small>
-      </span>
-      <span className="desk-peek__arrow" aria-hidden="true">›</span>
-    </button>
+    <div className="desk-conduit" aria-hidden="true">
+      <img src={conduit} alt="" width="850" height="78" decoding="async" />
+      <span />
+    </div>
   );
 }
 
-export function DeskWindow({ desk, light, returnFocus, onClose, onResume }) {
+export function WorkstationFittings() {
+  return <img className="workstation-fittings" src={fittings} alt="" width="900" height="527" decoding="async" />;
+}
+
+export function DeskWindow({ desk, light, reply, returnFocus, onClose, onResume }) {
   const titleId = useId();
 
   return (
@@ -50,10 +50,12 @@ export function DeskWindow({ desk, light, returnFocus, onClose, onResume }) {
             <button type="button" aria-label="Close Till’s desk" className="desk-window__close" onClick={dismiss} autoFocus>×</button>
           </header>
           <div className="desk-window__scene" aria-hidden="true">
-            <img src={workspaceStill} alt="" width="720" height="1280" decoding="async" />
+            <img className="desk-window__still" src={workspaceStill} alt="" width="720" height="1280" decoding="async" />
+            <WorkstationFittings />
             <div className="desk-window__frame" />
           </div>
           <div className="desk-window__ledger">
+            <DeskConduit />
             <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
               <div className="desk-file__index">
                 <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
@@ -76,6 +78,7 @@ export function DeskWindow({ desk, light, returnFocus, onClose, onResume }) {
                 {desk.lastCheckedOff && <p>Last checked off · {desk.lastCheckedOff.title}</p>}
               </div>
             </section>
+            <p className="desk-window__line"><b>Till</b> {reply}</p>
             <details className="desk-drawer">
               <summary>Desk drawer</summary>
               <p>{desk.department.drawerNote}</p>

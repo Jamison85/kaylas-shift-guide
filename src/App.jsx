@@ -281,6 +281,8 @@ function DailyGuide({ day, storageWarning }) {
   const task = guideTasks[index];
   const continueTask = guideTasks[continueIndex];
   const resumeAction = stepText(continueTask.steps[continueStep]);
+  const queue = guideTasks.filter(item => !completed.has(item.id) && !skippedTaskIds.has(item.id));
+  const nextInQueue = queue.find(item => item !== continueTask);
   const checkedOff = progress.completed.filter(id => !skippedTaskIds.has(id));
   const lastCheckedOff = guideTasks.find(item => item.id === checkedOff.at(-1));
   const desk = workstationForGuide({
@@ -513,30 +515,42 @@ function DailyGuide({ day, storageWarning }) {
             paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
             onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote} onClearTubeNote={() => setHomeNote(null)}
             reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
+            queue={nextInQueue && (
+              <section className="command-queue" aria-label="Opening guide queue">
+                <div className="command-queue__label"><h2>Opening guide</h2><span>{queue.length} remaining</span></div>
+                <button type="button" onClick={() => openHelpTask(nextInQueue.id)}>
+                  <span><small>Up next</small> <strong>{nextInQueue.title}</strong></span><span aria-hidden="true">›</span>
+                </button>
+              </section>
+            )}
             progress={(
               <div className="shift-progress" role="progressbar" aria-label="Opening shift progress" data-complete={allDone || undefined}
                 aria-valuenow={completedCount} aria-valuemax={guideTasks.length}
                 aria-valuetext={`${completedCount} of ${guideTasks.length} tasks complete`}>
                 <span>Shift progress</span>
                 <div className="shift-progress__track" aria-hidden="true"><i style={{ "--progress": percent / 100 }} /></div>
+                <span className="shift-progress__percent" aria-hidden="true">{percent}%</span>
                 <strong className="progress-status">{completedCount}/{guideTasks.length}</strong>
               </div>
             )}
             taskCard={(
               <button type="button" className="start atrium-start" onClick={startOrResume} data-resume={Boolean(resumeAction) || undefined}>
+                <span className="signature-emblem-slot atrium-start__emblem">
+                  <OperationalEmblem kind={continueTask.decision?.modal?.emblem ?? "clipboard"} />
+                </span>
                 <span className="atrium-start__copy">
-                  <small>{allDone ? "Review task" : resumeAction ? `Open task · Resume step ${continueStep + 1} of ${continueTask.steps.length}` : `Open task · ${completedCount ? "Next up" : "Start here"}`}</small>
+                  <small><span className="visually-hidden">Open task · </span>{allDone ? "Review task" : resumeAction ? `Resume step ${continueStep + 1} of ${continueTask.steps.length}` : "Next action"}</small>
                   <strong>{continueTask.title.replace(/^Start with (?:the )?/i, "")}</strong>
                   {resumeAction && <span className="atrium-start__bookmark">{resumeAction}</span>}
                 </span>
-                <span className="atrium-start__action" aria-hidden="true">→</span>
+                <span className="atrium-start__action" aria-hidden="true"><span>→</span>{allDone ? "Review" : resumeAction ? "Resume" : "Open"}</span>
               </button>
             )}>
             <div className="home-head">
-              <small>{allDone ? "Opening shift signed off" : "Opening shift"}</small>
               <h1 ref={homeHeading} tabIndex={-1}>
-                {allDone ? "Morning guide complete." : <>{"Good morning, "}<br /><em>{displayName}.</em></>}
+                {allDone ? "Morning guide complete." : <>{"Good morning, "}<em>{displayName}.</em></>}
               </h1>
+              <small>{allDone ? "Opening shift signed off" : "Your shift at Store 2593"}</small>
               {!showTill && <p>{allDone ? closing : completedCount ? "Pick up where you left off." : wisdom}</p>}
             </div>
           </HomeAtrium>

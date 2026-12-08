@@ -185,7 +185,7 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   const branchException = decisionAnswer && decisionAnswer === task.decision?.exceptionOn;
   const department = departmentForTask(task);
   const needsAttention = currentInstruction?.notice?.tone === "timing"
-    || (branchException && currentInstruction?.decisionAction === "open");
+    || (currentInstruction?.decisionAction === "open" && (!decisionAnswer || branchException));
   const work = workContext(task);
   const showTill = till.preference !== "off" && (mode === "learn" || tillCue?.kind === "milestone");
   const spot = taskTillSpot(task, work, till.preference, mode);

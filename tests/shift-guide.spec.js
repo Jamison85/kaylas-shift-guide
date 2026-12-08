@@ -147,10 +147,10 @@ test("Till’s desk reflects the saved place and the next guide check-off", asyn
   const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
   const saved = { currentIndex, completed, mode: "learn", answers: {}, stepIndex: 3 };
   await start(page, { [dayKey]: JSON.stringify(saved) });
-  const desk = page.getByRole("button", { name: /^Till’s desk/ });
+  const desk = page.getByRole("button", { name: "Visit Till", exact: true });
   const dialog = page.getByRole("dialog", { name: "Till’s desk" });
-  await expect(desk).toContainText("Place held");
   await desk.click();
+  await expect(dialog).toContainText("Place held");
   await expect(dialog).toContainText("Accounting and records");
   await expect(dialog).toContainText("Compare your Paid Ins");
   await expect(dialog.getByRole("heading", { name: `${completed.length} checked off in the guide` })).toBeVisible();
@@ -184,11 +184,23 @@ test("the desk files only checked-off tasks when the guide is signed off", async
   await start(page, { [dayKey]: JSON.stringify({
     currentIndex: guideTasks.length - 1, completed, mode: "learn", answers: { "safe-deposit": "yes" },
   }) });
-  await page.getByRole("button", { name: /^Till’s desk/ }).click();
+  await page.getByRole("button", { name: "Visit Till", exact: true }).click();
   const desk = page.getByRole("dialog", { name: "Till’s desk" });
   await expect(desk).toContainText("Guide signed off");
   await expect(desk).toContainText(`${completed.length - 1} checked off in the guide`);
   await expect(desk.getByRole("region", { name: "Closed guide" })).toBeVisible();
+});
+
+test("the command center previews the next guide task and keeps the saved step", async ({ page }) => {
+  const saved = { ...sample, stepIndex: 1 };
+  await start(page, { [dayKey]: JSON.stringify(saved) });
+  const queue = page.getByRole("region", { name: "Opening guide queue" });
+  await expect(queue.getByText(`${guideTasks.length - 1} remaining`)).toBeVisible();
+  await queue.getByRole("button", { name: /Relieve the Opening Cashier/ }).click();
+  await expect(page.getByRole("heading", { name: "Relieve the Opening Cashier" })).toBeVisible();
+  await page.getByRole("button", { name: "← Back" }).click();
+  await expect(page.locator(".start")).toContainText("Resume step 2 of 3");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject(saved);
 });
 
 test("a failed write remains usable across screens and can be saved on the next edit", async ({ page }) => {

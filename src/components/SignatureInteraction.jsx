@@ -1,8 +1,11 @@
 import { useId, useRef } from "react";
 import Modal from "./Modal";
 import { DispatchLabel } from "./TillWorld";
+import manifold from "../till/art/dispatch-manifold.webp";
+import port from "../till/art/dispatch-port.webp";
 import "./decision-modal.css";
 import "./signature-interaction.css";
+import "./dispatch-plate.css";
 
 const categoryEmblems = {
   "Front End": "clock",
@@ -27,11 +30,13 @@ export function OperationalEmblem({ kind = "clipboard" }) {
 }
 
 export function SignatureDialog({ label, title, emblem, onDismiss, returnFocus, description,
-  closeLabel = "Close decision", initialFocus,
+  closeLabel = "Close decision", initialFocus, dispatch = false,
   children, actions }) {
   const id = useId();
+  const heading = <h2 id={id}>{title}</h2>;
   return (
-    <Modal className="decision-modal" labelledBy={id} onClose={onDismiss} returnFocus={returnFocus} initialFocus={initialFocus}>
+    <Modal className={`decision-modal${dispatch ? " decision-modal--dispatch" : ""}`} labelledBy={id} onClose={onDismiss}
+      returnFocus={returnFocus} initialFocus={initialFocus}>
       {dismiss => (
         <div className="decision-modal__body">
           <button type="button" className="decision-modal__close" aria-label={closeLabel} onClick={dismiss}
@@ -39,13 +44,34 @@ export function SignatureDialog({ label, title, emblem, onDismiss, returnFocus, 
             <span aria-hidden="true">×</span>
           </button>
           <div className="decision-modal__scroll">
-            <header className="decision-modal__header">
-              {emblem}
-              {label && <DispatchLabel className="decision-modal__label">Dispatch · {label}</DispatchLabel>}
-              <h2 id={id}>{title}</h2>
-            </header>
-            {description && <p className="signature-dialog__description">{description}</p>}
-            {children}
+            {dispatch ? (
+              <>
+                <header className="dispatch-cap">
+                  <div className="dispatch-cap__emblem" aria-hidden="true">
+                    <img className="dispatch-cap__manifold" src={manifold} alt="" width="960" height="210" />
+                    <img className="dispatch-cap__port" src={port} alt="" width="300" height="231" />
+                    {emblem}
+                  </div>
+                  <DispatchLabel className="decision-modal__label">Till Communications · Dispatch</DispatchLabel>
+                </header>
+                <div className="dispatch-paper">
+                  {label && <p className="dispatch-paper__category">{label}</p>}
+                  {heading}
+                  {description && <p className="dispatch-paper__description">{description}</p>}
+                  {children}
+                </div>
+              </>
+            ) : (
+              <>
+                <header className="decision-modal__header">
+                  {emblem}
+                  {label && <DispatchLabel className="decision-modal__label">Dispatch · {label}</DispatchLabel>}
+                  {heading}
+                </header>
+                {description && <p className="signature-dialog__description">{description}</p>}
+                {children}
+              </>
+            )}
           </div>
           <footer className="decision-modal__footer">{actions(dismiss)}</footer>
         </div>

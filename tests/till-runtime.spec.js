@@ -56,7 +56,7 @@ test("the welcome plays muted once and holds on Till’s workspace", async ({ pa
   await page.reload();
   await expect(atrium).toHaveAttribute("data-welcome", "still");
   await expect(video).toHaveCount(0);
-  await expect(still).toHaveAttribute("src", /till-atrium-/);
+  await expect(still).toHaveAttribute("src", /till-workspace-/);
 });
 
 test("the opener can leave mid-clip and Till performs distinct actions during the shift", async ({ page }) => {
@@ -183,7 +183,7 @@ test("Till sends the capsule directly to the phone readout and skipping delivers
   await expect(atrium).toHaveAttribute("data-clip-phase", "still");
   await page.getByRole("button", { name: "Close tube note" }).click();
   await expect(trigger).toBeFocused();
-  await expect(page.getByRole("button", { name: /^Till’s desk/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Visit Till", exact: true })).toBeVisible();
 });
 
 test("the tube delivers immediately in quiet and reduced-motion modes", async ({ page }) => {
@@ -204,8 +204,9 @@ test("the tube delivers immediately in quiet and reduced-motion modes", async ({
   await expect(page.locator(".atrium-window")).toHaveAttribute("data-welcome", "still");
   const launch = await page.locator(".atrium-start__action").boundingBox();
   const controls = page.getByRole("group", { name: "Till controls" });
-  await expect(controls.getByRole("button")).toHaveCount(2);
+  await expect(controls.getByRole("button")).toHaveCount(3);
   await expect(controls.getByRole("button", { name: "Ask Till" })).toBeInViewport({ ratio: 1 });
+  await expect(controls.getByRole("button", { name: "Visit Till" })).toBeInViewport({ ratio: 1 });
   await expect(trigger).toBeInViewport({ ratio: 1 });
   const dock = await controls.boundingBox();
   expect(launch.y + launch.height).toBeLessThan(dock.y);

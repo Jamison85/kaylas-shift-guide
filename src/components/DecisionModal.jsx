@@ -13,7 +13,7 @@ export default function DecisionModal({ label, question, emblem, options, value,
   };
 
   return (
-    <SignatureDialog label={label} title={question} emblem={emblem} onDismiss={onDismiss} returnFocus={returnFocus}
+    <SignatureDialog dispatch label={label} title={question} emblem={emblem} onDismiss={onDismiss} returnFocus={returnFocus}
       actions={dismiss => (
         <button type="button" className="decision-modal__continue" disabled={!selected}
           onClick={() => dismiss(() => onContinue(selected.value))}>
