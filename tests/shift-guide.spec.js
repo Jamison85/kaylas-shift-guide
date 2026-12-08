@@ -163,6 +163,105 @@ test("the short-screen decision shortcut and Ask Till search keep keyboard focus
   await expect(ask).toBeFocused();
 });
 
+const healthIndex = guideTasks.findIndex(task => task.id === "health-dept");
+const beforeHealth = guideTasks.slice(0, healthIndex).map(task => task.id);
+const healthQuestion = guideTasks[healthIndex].decision.question;
+
+async function startHealth(page, mode, answers = {}) {
+  await start(page, { [dayKey]: JSON.stringify({
+    currentIndex: healthIndex, completed: beforeHealth, mode, answers,
+  }) });
+  await page.locator(".start").click();
+}
+
+test("Health Inspection No opens from step 6, saves on Continue, and advances without completing", async ({ page }) => {
+  await startHealth(page, "learn");
+  const opener = page.getByRole("button", { name: /Open Health Inspection/ });
+  const dialog = page.getByRole("dialog", { name: healthQuestion });
+  await expect(dialog).toHaveCount(0);
+  await opener.click();
+  const next = dialog.getByRole("button", { name: "Continue" });
+  await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(next).toBeDisabled();
+  await expect(page.locator(".decision")).toHaveCount(0);
+  await dialog.getByText("Choose Not Applicable", { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: /^No/ })).toBeChecked();
+  await expect(dialog).toContainText("Open the dropdown and choose Not Applicable.");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).answers, dayKey)).toEqual({});
+  await next.click();
+  const result = page.getByRole("button", { name: /Set the inspection result/ });
+  await expect(dialog).toHaveCount(0);
+  await expect(result).toBeFocused();
+  await expect(page.locator(".inspection-result")).toContainText("Choose Not Applicable", { ignoreCase: true });
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject({
+    completed: beforeHealth, answers: { "health-dept": "no" }, stepIndex: 6,
+  });
+
+  await opener.click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await page.locator(".start").click();
+  await opener.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".inspection-choice")).toContainText("No visit");
+  await page.locator(".done-next").click();
+  await expect(page.getByRole("heading", { name: "Gas Dispenser Inspection Task" })).toBeVisible();
+  await page.getByRole("button", { name: /Open State Inspection of Gas Dispensers/ }).click();
+  await expect(page.getByRole("dialog", { name: "Was there a state inspection of the gas dispensers?" })).toBeVisible();
+});
+
+test("Health Inspection Yes works in Quick and allows editing or dismissing a draft", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 610 });
+  await startHealth(page, "quick", { "health-dept": "no" });
+  const change = page.getByRole("button", { name: "Change answer" });
+  const dialog = page.getByRole("dialog", { name: healthQuestion });
+  await change.click();
+  const no = dialog.getByRole("radio", { name: /^No/ });
+  const yes = dialog.getByRole("radio", { name: /^Yes/ });
+  await expect(no).toBeChecked();
+  await no.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(yes).toBeChecked();
+  await expect(dialog).toContainText("Choose Passed for a passed inspection or Failed for a failed inspection.");
+  await expect(dialog).toContainText("Document or escalate anything that needs follow-up.");
+  await page.keyboard.press("Escape");
+  await expect(change).toBeFocused();
+
+  await change.click();
+  await expect(no).toBeChecked();
+  await dialog.getByText("Report the visit result").click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("button", { name: /Set the inspection result/ })).toBeFocused();
+  await expect(page.locator(".inspection-result")).toContainText("Choose Passed");
+  await page.getByRole("button", { name: /Initial, check Complete, and save/ }).click();
+  await expect(page.locator(".inspection-finish")).toContainText("Document or escalate anything that needs follow-up.");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject({
+    completed: beforeHealth, answers: { "health-dept": "yes" }, stepIndex: 7,
+  });
+});
+
+test("an unanswered inspection can be dismissed and reopened with accessible focus on a short screen", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 320 });
+  await startHealth(page, "quick");
+  const opener = page.getByRole("button", { name: /Open Health Inspection/ });
+  const dialog = page.getByRole("dialog", { name: healthQuestion });
+  await opener.click();
+  const close = dialog.getByRole("button", { name: "Close decision" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("radio", { name: /^No/ })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await close.click();
+  await expect(opener).toBeFocused();
+  await expect(page.locator(".done-next")).toBeDisabled();
+  await opener.click();
+  await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+  await dialog.getByText("Report the visit result").click();
+  await expect(dialog.getByRole("button", { name: "Continue" })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(667);
+});
+
 test("the cached guide and fonts work offline through the final task", async ({ page, context }) => {
   await start(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -178,7 +277,13 @@ test("the cached guide and fonts work offline through the final task", async ({ 
     await expect(page.locator(".task-intro__summary")).toHaveText(task.short);
     if (task.decision) {
       await expect(page.locator(".done-next")).toBeDisabled();
-      await page.getByRole("button", { name: "No", exact: true }).click();
+      if (task.decision.modal) {
+        const triggerIndex = task.steps.findIndex(step => step.decisionAction === "open");
+        await page.locator(`[data-guide-step="${triggerIndex}"]`).click();
+        const dialog = page.getByRole("dialog", { name: task.decision.question });
+        await dialog.getByText("Choose Not Applicable", { exact: true }).click();
+        await dialog.getByRole("button", { name: "Continue" }).click();
+      } else await page.getByRole("button", { name: "No", exact: true }).click();
     }
     await page.locator(".done-next").click();
   }

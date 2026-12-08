@@ -116,11 +116,20 @@ export const guideTasks = [
       {title:"Use Log In if the fields are missing",detail:"If the username and password fields are not showing, select Log In at the bottom of the screen in the taskbar."},
       {title:"Enter the 2593 login",detail:"Enter 2593 in the username field, enter the store password, and sign in."},
       {title:"Find Task List at the bottom left",detail:"On the 2593 landing page, look under Task List and Today in the lower-left area of the screen."},
-      {title:"Open Health Inspection",detail:"Select the task labeled Health Inspection."},
-      {title:"Read the inspection question",detail:"The task window asks, ‘Did you have an Inspection?’ The dropdown contains Passed, Failed, and Not Applicable."},
-      {title:"Choose No or Yes below",detail:"Use the decision buttons in this guide, then follow the matching directions before you mark this task complete."}
+      {title:"Open Health Inspection",detail:"Select the task labeled Health Inspection.",decisionAction:"open"},
+      {title:"Set the inspection result",detail:"In the 2593 task window, find the dropdown under ‘Did you have an Inspection?’",decisionAction:"result"},
+      {title:"Initial, check Complete, and save",detail:"After setting the result, enter your initials, check Complete, and select Save.",decisionAction:"finish"}
     ],
-    decision:{question:"Was there a Health Department visit?",noTitle:"No visit: choose Not Applicable",noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],yesTitle:"Yes, there was a visit",yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and note anything needing management follow-up.",yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]},
+    decision:{
+      question:"Was there a Health Department visit?",
+      modal:{label:"Health Inspection",emblem:"clipboard",noLabel:"No visit",yesLabel:"Visit occurred",yesDescription:"Report the visit result"},
+      noTitle:"No visit: choose Not Applicable",
+      noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",
+      noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],
+      yesTitle:"Yes, there was a visit",
+      yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and note anything needing management follow-up.",
+      yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]
+    },
     check:"Health Inspection is saved with Not Applicable when there was no visit, Passed when it passed, or Failed when it failed, plus initials and Complete checked.",
     contacts:["jamo","store-manager"], completeLabel:"Health check saved"
   },
@@ -130,11 +139,20 @@ export const guideTasks = [
     steps:[
       {title:"Stay signed into 2593",detail:"Do not log out after saving Health Inspection."},
       {title:"Return to the bottom-left Task List",detail:"Under Today, find the remaining inspection task."},
-      {title:"Open State Inspection of Gas Dispensers",detail:"Select the task using the exact label shown in the Task List."},
-      {title:"Read the inspection question",detail:"Confirm whether there was an actual state inspection of the gas dispensers. The dropdown contains Passed, Failed, and Not Applicable."},
-      {title:"Choose No or Yes below",detail:"Use the matching directions before moving on."}
+      {title:"Open State Inspection of Gas Dispensers",detail:"Select the task using the exact label shown in the Task List.",decisionAction:"open"},
+      {title:"Set the inspection result",detail:"Use the dropdown in the state inspection task window.",decisionAction:"result"},
+      {title:"Initial, check Complete, and save",detail:"After setting the result, enter your initials, check Complete, and select Save.",decisionAction:"finish"}
     ],
-    decision:{question:"Was there a state inspection of the gas dispensers?",noTitle:"No inspection: choose Not Applicable",noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],yesTitle:"Yes, there was an inspection",yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and document anything needing management follow-up.",yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]},
+    decision:{
+      question:"Was there a state inspection of the gas dispensers?",
+      modal:{label:"Gas Dispenser Inspection",emblem:"dispenser",noLabel:"No inspection",yesLabel:"Inspection occurred",yesDescription:"Report the inspection result"},
+      noTitle:"No inspection: choose Not Applicable",
+      noText:"Open the dropdown and choose Not Applicable. Then enter your initials, check Complete, and save.",
+      noSteps:["Open the dropdown and choose Not Applicable.","Enter your initials.","Check Complete.","Select Save."],
+      yesTitle:"Yes, there was an inspection",
+      yesText:"Choose Passed if the inspection passed or Failed if it failed. Then enter your initials, check Complete, save, and document anything needing management follow-up.",
+      yesSteps:["Choose Passed for a passed inspection or Failed for a failed inspection.","Enter your initials.","Check Complete.","Select Save.","Document or escalate anything that needs follow-up."]
+    },
     check:"State Inspection of Gas Dispensers is saved with Not Applicable when there was no inspection, Passed when it passed, or Failed when it failed, plus initials and Complete checked.", contacts:["jamo","store-manager"], completeLabel:"Gas check saved"
   },
   {

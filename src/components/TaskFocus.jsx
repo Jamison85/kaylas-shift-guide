@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import DecisionModal, { DecisionEmblem } from "./DecisionModal";
 import Modal from "./Modal";
 import TillStage from "./TillStage";
 import { contacts } from "../data/guide";
@@ -129,8 +130,7 @@ function Contacts({ ids = [] }) {
 }
 
 function normalizedStep(step, index) {
-  const isDetailed = typeof step === "object" && step !== null;
-  return { title: isDetailed ? step.title : `Step ${index + 1}`, detail: isDetailed ? step.detail : step, more: isDetailed ? step.more : null };
+  return typeof step === "object" && step !== null ? step : { title: `Step ${index + 1}`, detail: step };
 }
 
 function HelpDetails({ task, decisionAnswer, step }) {
@@ -162,12 +162,18 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
   const [explanation, setExplanation] = useState(null);
   const [spokenTask, setSpokenTask] = useState(null);
   const [inPlaceCue, setInPlaceCue] = useState(null);
+  const [decisionOpen, setDecisionOpen] = useState(false);
   const explanationTrigger = useRef(null);
+  const decisionTrigger = useRef(null);
+  const focusResult = useRef(false);
   const heading = useRef(null);
   const taskScroll = useRef(null);
   const decisionRef = useRef(null);
   const steps = task.steps.map(normalizedStep);
   const expandedStep = selectedStep === undefined && mode === "learn" ? 0 : selectedStep;
+  const modal = task.decision?.modal;
+  const resultIndex = task.steps.findIndex(step => step.decisionAction === "result");
+  const branchSteps = decisionAnswer && task.decision?.[`${decisionAnswer}Steps`];
   const work = workContext(task);
   const showTill = till.preference !== "off" && (mode === "learn" || tillCue?.kind === "milestone");
   const spot = taskTillSpot(task, work, till.preference, mode);
@@ -199,7 +205,19 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
     const step = taskScroll.current.querySelector(`[data-guide-step="${targetStep}"]`);
     (step || heading.current)?.focus({ preventScroll: true });
     step?.closest("li").scrollIntoView({ block: "start" });
+    if (step && task.steps[targetStep]?.decisionAction === "open" && !decisionAnswer) {
+      decisionTrigger.current = step;
+      setDecisionOpen(true);
+    }
   }, [task.id, targetStep]);
+
+  useLayoutEffect(() => {
+    if (decisionOpen || !focusResult.current) return;
+    focusResult.current = false;
+    const step = taskScroll.current.querySelector(`[data-guide-step="${resultIndex}"]`);
+    step?.focus({ preventScroll: true });
+    step?.closest("li").scrollIntoView({ block: "start" });
+  }, [decisionOpen, resultIndex]);
 
   const openExplanation = (trigger, label, title, body, step = null) => {
     explanationTrigger.current = trigger;
@@ -211,18 +229,34 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
     setInPlaceCue({ kind: "talk", key: Symbol("talk"), taskId: task.id });
   };
 
-  const toggleStep = (stepIndex) => {
-    const opening = mode === "quick" || expandedStep !== stepIndex;
+  const openDecision = (trigger) => {
+    decisionTrigger.current = trigger;
+    setDecisionOpen(true);
+  };
+
+  const continueDecision = (answer) => {
+    focusResult.current = true;
+    onDecisionChange(answer);
+    setSelectedStep(resultIndex);
+    onStepViewed(resultIndex);
+    setDecisionOpen(false);
+  };
+
+  const toggleStep = (event, stepIndex, hasDetail) => {
+    const step = steps[stepIndex];
+    const opensDecision = step.decisionAction === "open" && !decisionAnswer;
+    const opening = opensDecision || !hasDetail || expandedStep !== stepIndex;
     setSelectedStep(opening ? stepIndex : null);
     if (opening) onStepViewed(stepIndex);
-    if (opening && showTill && work !== "critical" && till.preference === "full") {
+    if (opensDecision) openDecision(event.currentTarget);
+    else if (opening && showTill && work !== "critical" && till.preference === "full") {
       setInPlaceCue({ kind: "detail", key: Symbol("detail"), taskId: task.id });
     }
   };
 
   const tillStage = showTill && (
     <TillStage {...till} anchor="task" taskId={task.id} work={work} cue={cue} spot={spot}
-      paused={tillPaused || Boolean(explanation)} onTalk={talkToTill} talking={talking} replyId="task-till-reply" />
+      paused={tillPaused || Boolean(explanation) || decisionOpen} onTalk={talkToTill} talking={talking} replyId="task-till-reply" />
   );
   const tillReply = showTill && (
     <div id="task-till-reply" role="status">
@@ -271,47 +305,56 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
 
         <ol className={`steps ${mode === "learn" ? "steps--detailed" : "steps--quick"}`}>
           {steps.map((step, stepIndex) => {
-            const isExpanded = mode === "learn" && expandedStep === stepIndex;
+            const isDecisionStep = step.decisionAction === "open";
+            const isBranchStep = step.decisionAction === "result" || step.decisionAction === "finish";
+            const hasDetail = mode === "learn" || (isBranchStep && Boolean(branchSteps));
+            const isExpanded = hasDetail && expandedStep === stepIndex;
             const detailsId = `step-${task.id}-${stepIndex}`;
             return (
               <li key={`${task.id}-${stepIndex}`} className={isExpanded ? "is-expanded" : ""}>
-                {mode === "learn" ? (
-                  <>
-                    <button
-                      type="button"
-                      className="step-toggle"
-                      data-guide-step={stepIndex}
-                      aria-expanded={isExpanded}
-                      aria-controls={isExpanded ? detailsId : undefined}
-                      onClick={() => toggleStep(stepIndex)}
-                    >
-                      <b>{stepIndex + 1}</b>
-                      <span><strong>{step.title}</strong></span>
-                      <i aria-hidden="true">{isExpanded ? "−" : "+"}</i>
-                    </button>
-                    {isExpanded && (
-                      <div className="step-detail" id={detailsId}>
-                        <p>{step.detail}</p>
-                        {step.more && (
-                          <button type="button" className="step-more" onClick={(event) => openExplanation(event.currentTarget, `Step ${stepIndex + 1} · Why this matters`, step.title, step.more, step)}>
-                            Ask why <span>→</span>
-                          </button>
-                        )}
-                      </div>
+                <button
+                  type="button"
+                  className={mode === "learn" ? "step-toggle" : "quick-step-row"}
+                  data-guide-step={stepIndex}
+                  aria-haspopup={isDecisionStep && !decisionAnswer ? "dialog" : undefined}
+                  aria-expanded={hasDetail ? isExpanded : undefined}
+                  aria-controls={isExpanded ? detailsId : undefined}
+                  aria-pressed={hasDetail ? undefined : selectedStep === stepIndex}
+                  onClick={(event) => toggleStep(event, stepIndex, hasDetail)}
+                >
+                  <b>{stepIndex + 1}</b>
+                  <strong>{step.title}</strong>
+                  {(hasDetail || isDecisionStep && !decisionAnswer) && (
+                    <i aria-hidden="true">{isDecisionStep && !decisionAnswer ? "↗" : isExpanded ? "−" : "+"}</i>
+                  )}
+                </button>
+                {isExpanded && (
+                  <div className="step-detail" id={detailsId}>
+                    {step.decisionAction === "finish" && branchSteps ? (
+                      <ol className="inspection-finish">{branchSteps.slice(1).map(instruction => <li key={instruction}>{instruction}</li>)}</ol>
+                    ) : <p>{step.detail}</p>}
+                    {step.decisionAction === "result" && branchSteps && (
+                      <p className="inspection-result"><strong>{branchSteps[0]}</strong></p>
                     )}
-                  </>
-                ) : (
-                  <button type="button" className="quick-step-row" data-guide-step={stepIndex}
-                    aria-pressed={selectedStep === stepIndex} onClick={() => toggleStep(stepIndex)}>
-                    <b>{stepIndex + 1}</b><strong>{step.title}</strong>
-                  </button>
+                    {step.more && (
+                      <button type="button" className="step-more" onClick={(event) => openExplanation(event.currentTarget, `Step ${stepIndex + 1} · Why this matters`, step.title, step.more, step)}>
+                        Ask why <span>→</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+                {isDecisionStep && decisionAnswer && (
+                  <div className="inspection-choice">
+                    <span>{modal[`${decisionAnswer}Label`]}</span>
+                    <button type="button" aria-haspopup="dialog" onClick={event => openDecision(event.currentTarget)}>Change answer</button>
+                  </div>
                 )}
               </li>
             );
           })}
         </ol>
 
-        {task.decision && <Decision decision={task.decision} decisionRef={decisionRef} answer={decisionAnswer} onChange={onDecisionChange} />}
+        {task.decision && !modal && <Decision decision={task.decision} decisionRef={decisionRef} answer={decisionAnswer} onChange={onDecisionChange} />}
 
         {task.check && mode === "learn" && (
           <section className={`move-on-check${atCheck ? " move-on-check--with-till" : ""}`}>
@@ -333,9 +376,12 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
       </article>
 
       <footer className={`guided-footer ${onBack ? "" : "guided-footer--single"}`}>
-        {!canComplete && <button type="button" className="decision-jump" onClick={() => {
-          decisionRef.current?.focus({ preventScroll: true });
-          decisionRef.current?.scrollIntoView({ block: "start" });
+        {!canComplete && <button type="button" className="decision-jump" aria-haspopup={modal ? "dialog" : undefined} onClick={(event) => {
+          if (modal) openDecision(event.currentTarget);
+          else {
+            decisionRef.current?.focus({ preventScroll: true });
+            decisionRef.current?.scrollIntoView({ block: "start" });
+          }
         }}>Answer Yes or No to continue <span aria-hidden="true">↗</span></button>}
         {onBack && <button type="button" className="guided-back" onClick={onBack}>← Back</button>}
         <button type="button" className="guided-ask" aria-haspopup="dialog" onClick={onAskTill}>Ask Till</button>
@@ -343,6 +389,18 @@ export default function TaskFocus({ task, index, total, done, mode, decisionAnsw
           {index === total - 1 ? "Finish morning" : done ? "Next task →" : completeLabel}
         </button>
       </footer>
+
+      {decisionOpen && modal && (
+        <DecisionModal
+          label={modal.label} question={task.decision.question} emblem={<DecisionEmblem kind={modal.emblem} />}
+          options={[
+            { value: "no", label: "No", description: "Choose Not Applicable", icon: <i className="decision-dash" />,
+              guidance: { title: task.decision.noTitle, steps: task.decision.noSteps } },
+            { value: "yes", label: "Yes", description: modal.yesDescription, icon: <i className="decision-check" />,
+              guidance: { title: task.decision.yesTitle, steps: task.decision.yesSteps } },
+          ]}
+          value={decisionAnswer} onContinue={continueDecision} onDismiss={() => setDecisionOpen(false)} returnFocus={decisionTrigger} />
+      )}
 
       {explanation && (
         <Modal className="panel-zoom" label={explanation.label} returnFocus={explanationTrigger} onClose={() => setExplanation(null)}>

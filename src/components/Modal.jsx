@@ -20,11 +20,12 @@ export default function Modal({ className, label, labelledBy, onClose, returnFoc
     };
   }, [returnFocus]);
 
-  const dismiss = () => {
+  const dismiss = (afterClose) => {
     if (exitAnimation.current) return;
     const dialog = ref.current;
+    const finish = typeof afterClose === "function" ? afterClose : onClose;
     if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !dialog.animate) {
-      onClose();
+      finish();
       return;
     }
     dialog.dataset.closing = "";
@@ -32,7 +33,7 @@ export default function Modal({ className, label, labelledBy, onClose, returnFoc
       { opacity: 1, transform: "translateY(0)" },
       { opacity: 0, transform: "translateY(6px)" },
     ], { duration: 120, easing: "ease-in", fill: "forwards" });
-    exitAnimation.current.onfinish = onClose;
+    exitAnimation.current.onfinish = finish;
   };
 
   const handleKeys = (event) => {
@@ -42,13 +43,20 @@ export default function Modal({ className, label, labelledBy, onClose, returnFoc
       return;
     }
     if (event.key !== "Tab") return;
-    const controls = ref.current.querySelectorAll("button:enabled, input:enabled, select:enabled, a[href]");
+    const controls = [...ref.current.querySelectorAll("button:enabled, input:enabled, select:enabled, a[href]")]
+      .filter(control => control.tabIndex >= 0 && control.getClientRects().length);
     const first = controls[0];
     const last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    const focused = document.activeElement;
+    // A radio group is a single Tab stop even if focus moves between its choices.
+    const atBoundary = (control) => focused === control || (
+      control?.type === "radio" && focused?.type === "radio" && control.name
+        && focused.name === control.name && focused.form === control.form
+    );
+    if (event.shiftKey && atBoundary(first)) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && atBoundary(last)) {
       event.preventDefault();
       first.focus();
     }

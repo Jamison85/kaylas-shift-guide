@@ -335,9 +335,9 @@ button.primary:disabled, .contact-phone button:disabled { color: #625467; backgr
 .steps-heading h2 { font-size: 1.02rem; font-weight: 740; letter-spacing: -.02em; }
 .steps-heading > span { color: var(--ink-soft); font-size: .75rem; white-space: nowrap; }
 .steps { list-style: none; margin-block: 0; padding: 0; }
-.steps li { border-bottom: 1px solid var(--line); scroll-margin-top: 8px; }
-.steps li:first-child { border-top: 1px solid var(--line); }
-.steps li.is-expanded { background: #f1e6ed; box-shadow: inset 2px 0 var(--accent); }
+.steps > li { border-bottom: 1px solid var(--line); scroll-margin-top: 8px; }
+.steps > li:first-child { border-top: 1px solid var(--line); }
+.steps > li.is-expanded { background: #f1e6ed; box-shadow: inset 2px 0 var(--accent); }
 .step-toggle, .quick-step-row {
   display: grid;
   width: 100%;
@@ -353,6 +353,7 @@ button.primary:disabled, .contact-phone button:disabled { color: #625467; backgr
   transition: background 150ms;
 }
 .steps .quick-step-row { min-height: 45px; grid-template-columns: 27px minmax(0, 1fr); }
+.steps .quick-step-row:has(> i) { grid-template-columns: 27px minmax(0, 1fr) 22px; }
 .step-toggle > b, .quick-step-row > b { color: var(--accent-ink); font-size: .82rem; font-variant-numeric: tabular-nums; text-align: center; }
 .is-expanded .step-toggle > b {
   display: grid;
@@ -363,7 +364,7 @@ button.primary:disabled, .contact-phone button:disabled { color: #625467; backgr
   background: var(--primary);
 }
 .step-toggle strong, .quick-step-row strong { display: block; font-size: .94rem; font-weight: 720; line-height: 1.28; }
-.step-toggle i { color: var(--accent-ink); font-size: 1.12rem; font-style: normal; text-align: center; }
+:is(.step-toggle, .quick-step-row) i { color: var(--accent-ink); font-size: 1.12rem; font-style: normal; text-align: center; }
 :is(.step-toggle, .quick-step-row):focus-visible { outline-offset: -3px; }
 .quick-step-row[aria-pressed="true"] { background: var(--paper-deep); box-shadow: inset 2px 0 var(--accent); }
 .step-detail { padding: 0 13px 10px 44px; animation: reveal 160ms var(--ease-out) both; }
@@ -380,6 +381,36 @@ button.primary:disabled, .contact-phone button:disabled { color: #625467; backgr
   font-size: .82rem;
   font-weight: 760;
 }
+
+.inspection-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin: 0 8px 6px 44px;
+  padding-inline: 9px 3px;
+  border-left: 2px solid #b47862;
+  border-radius: 2px 5px 5px 2px;
+  color: #694637;
+  background: #f4e5db;
+  font-size: .81rem;
+  font-weight: 740;
+}
+
+.inspection-choice button {
+  min-height: var(--tap);
+  padding: 5px 6px;
+  border: 0;
+  color: var(--accent-ink);
+  background: transparent;
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.step-detail .inspection-result { margin-top: 5px; color: var(--ink); }
+.inspection-finish { display: grid; gap: 3px; margin: 0; padding-left: 19px; color: var(--ink-soft); font-size: .91rem; line-height: 1.45; }
 
 .decision, .move-on-check, .task-card > aside {
   margin-top: 18px;
