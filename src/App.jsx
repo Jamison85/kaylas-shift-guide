@@ -4,7 +4,9 @@ import HomeAtrium from "./components/HomeAtrium";
 import TillStage from "./components/TillStage";
 import TaskFocus from "./components/TaskFocus";
 import AskTill from "./components/AskTill";
+import { ConfirmInteraction, OperationalEmblem } from "./components/SignatureInteraction";
 import { closingLines, guideTasks, wisdomLines } from "./data/guide";
+import { stepText } from "./data/till-help";
 import { useLocalStorage, useStorageWarning } from "./hooks/useLocalStorage";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { createTillSession, getTillPreference } from "./till/director";
@@ -239,7 +241,7 @@ function DailyGuide({ day, storageWarning }) {
   const [tillSession] = useState(createTillSession);
   const [tillResident] = useState(createTillResident);
   const [tillEvent, setTillEvent] = useState(null);
-  const [completedTaskTitle, setCompletedTaskTitle] = useState("");
+  const [completion, setCompletion] = useState(null);
   const [homeNote, setHomeNote] = useState(null);
   const [nextTubeNote, setNextTubeNote] = useLocalStorage(TUBE_NOTE_KEY, 0, normalizeTubeNoteIndex);
   const tillEventNumber = useRef(0);
@@ -274,12 +276,12 @@ function DailyGuide({ day, storageWarning }) {
   const canResumeSaved = !completed.has(guideTasks[savedIndex].id) && !skippedTaskIds.has(guideTasks[savedIndex].id);
   const continueIndex = canResumeSaved ? savedIndex : resumeIndex;
   const continueStep = canResumeSaved ? progress.stepIndex : undefined;
-  const index = taskView?.returnTo ? taskView.index : savedIndex;
+  const index = taskView?.index ?? savedIndex;
   const task = guideTasks[index];
-  const nextTask = guideTasks[resumeIndex];
   const continueTask = guideTasks[continueIndex];
+  const resumeAction = stepText(continueTask.steps[continueStep]);
   const helpTask = screen === "task" ? task : continueTask;
-  const taskStep = taskView?.returnTo ? taskView.stepIndex : progress.stepIndex;
+  const taskStep = taskView?.returnTo || index !== savedIndex ? taskView?.stepIndex : progress.stepIndex;
   const percent = Math.round((completedCount / guideTasks.length) * 100);
   const decisionAnswer = answers[task.id] || null;
   const canComplete = !task.decision || Boolean(decisionAnswer);
@@ -301,17 +303,17 @@ function DailyGuide({ day, storageWarning }) {
     setShowProfile(false);
   };
 
-  const go = (nextIndex, { stepIndex, returnTo } = {}) => {
+  const go = (nextIndex, { stepIndex, returnTo, activateDecision = false } = {}) => {
     const safeIndex = Math.max(0, Math.min(nextIndex, guideTasks.length - 1));
-    if (!returnTo) {
+    if (!returnTo && (!completed.has(guideTasks[safeIndex].id) || allDone)) {
       setProgress((current) => ({
         ...current,
         currentIndex: safeIndex,
         stepIndex: stepIndex ?? (current.currentIndex === safeIndex ? current.stepIndex : undefined),
       }));
     }
-    setTaskView({ index: safeIndex, stepIndex, returnTo, key: ++taskViewNumber.current });
-    setCompletedTaskTitle("");
+    setTaskView({ index: safeIndex, stepIndex, returnTo, activateDecision, key: ++taskViewNumber.current });
+    setCompletion(null);
     setTillEvent(null);
     setScreen("task");
   };
@@ -319,13 +321,13 @@ function DailyGuide({ day, storageWarning }) {
     tillEventNumber.current += 1;
     setTillEvent({ kind, taskId, key: `shift-${tillEventNumber.current}` });
   };
-  const startOrResume = () => go(resumeIndex);
+  const startOrResume = () => go(continueIndex, { stepIndex: continueStep });
   const goHome = () => {
     if (screen !== "home") {
       restoreHomeFocus.current = true;
       setHomeNote(null);
     }
-    setCompletedTaskTitle("");
+    setCompletion(null);
     setTaskView(null);
     setScreen("home");
   };
@@ -335,7 +337,9 @@ function DailyGuide({ day, storageWarning }) {
   };
   const openHelpTask = (taskId, stepIndex) => {
     setShowAskTill(false);
-    go(guideTasks.findIndex(item => item.id === taskId), { stepIndex, returnTo: taskView?.returnTo ?? screen });
+    go(guideTasks.findIndex(item => item.id === taskId), {
+      stepIndex, returnTo: taskView?.returnTo ?? screen, activateDecision: true,
+    });
   };
   const resumeFromTill = () => {
     setShowAskTill(false);
@@ -375,6 +379,10 @@ function DailyGuide({ day, storageWarning }) {
     const nextCompleted = new Set([...completed, task.id, ...answerSkips]);
     let nextIndex = Math.min(index + 1, guideTasks.length - 1);
     while (nextIndex < guideTasks.length - 1 && answerSkips.includes(guideTasks[nextIndex].id)) nextIndex += 1;
+    if (completed.has(task.id) && !allDone) {
+      go(nextIndex, { stepIndex: nextIndex === savedIndex ? progress.stepIndex : undefined });
+      return;
+    }
     const finished = nextCompleted.size === guideTasks.length;
     setProgress((current) => ({
       ...current,
@@ -383,7 +391,7 @@ function DailyGuide({ day, storageWarning }) {
       stepIndex: undefined,
     }));
     setTaskView(null);
-    setCompletedTaskTitle(completed.has(task.id) ? "" : task.title);
+    setCompletion(completed.has(task.id) ? null : task);
     if (finished) reactWithTill("finish", task.id);
     else if (Math.floor(nextCompleted.size / 5) > Math.floor(completed.size / 5)) {
       reactWithTill("milestone", guideTasks[nextIndex].id);
@@ -492,7 +500,7 @@ function DailyGuide({ day, storageWarning }) {
 
       <main className="content">
         <div className="visually-hidden" role="status">
-          {completedTaskTitle && screen === "task" ? `${completedTaskTitle} complete.` : ""}
+          {completion && screen === "task" ? `${completion.title} complete.` : ""}
         </div>
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
@@ -508,10 +516,11 @@ function DailyGuide({ day, storageWarning }) {
               </div>
             )}
             taskCard={(
-              <button type="button" className="start atrium-start" onClick={startOrResume}>
+              <button type="button" className="start atrium-start" onClick={startOrResume} data-resume={Boolean(resumeAction) || undefined}>
                 <span className="atrium-start__copy">
-                  <small>{allDone ? "Review task" : completedCount ? "Open task · Resume" : "Open task · Start here"}</small>
-                  <strong>{nextTask.title.replace(/^Start with (?:the )?/i, "")}</strong>
+                  <small>{allDone ? "Review task" : resumeAction ? `Open task · Resume step ${continueStep + 1} of ${continueTask.steps.length}` : `Open task · ${completedCount ? "Next up" : "Start here"}`}</small>
+                  <strong>{continueTask.title.replace(/^Start with (?:the )?/i, "")}</strong>
+                  {resumeAction && <span className="atrium-start__bookmark">{resumeAction}</span>}
                 </span>
                 <span className="atrium-start__action" aria-hidden="true">→</span>
               </button>
@@ -532,7 +541,7 @@ function DailyGuide({ day, storageWarning }) {
             onDoneNext={doneAndNext} onBack={index > 0 || taskView?.returnTo ? goBack : undefined} till={till} tillPaused={behindDialog}
             tillCue={tillEvent?.taskId === task.id ? tillEvent : null}
             targetStep={taskView?.index === index ? taskView.stepIndex : undefined}
-            onStepViewed={rememberStep} onAskTill={openAskTill} advanced={Boolean(completedTaskTitle)} />
+            activateDecision={taskView?.activateDecision} onStepViewed={rememberStep} onAskTill={openAskTill} completion={completion} />
         )}
 
         {screen === "complete" && (
@@ -540,7 +549,7 @@ function DailyGuide({ day, storageWarning }) {
             <div className={`finish__card ${till.preference === "off" ? "no-till" : ""}`}>
               <div className="finish__copy">
                 <div className="finish__stamp">
-                  <span aria-hidden="true">✓</span>
+                  <span className="signature-emblem-slot"><OperationalEmblem kind="seal" /></span>
                   <div><small>Shift signed off</small><strong>{guideTasks.length} of {guideTasks.length} tasks complete</strong></div>
                 </div>
                 <h1 ref={finishHeading} tabIndex={-1}>{displayName}, you survived the paperwork.</h1>
@@ -587,19 +596,10 @@ function DailyGuide({ day, storageWarning }) {
       )}
 
       {showResetConfirm && (
-        <Modal className="profile-overlay" labelledBy="reset-title" returnFocus={resetTriggerRef} onClose={() => setShowResetConfirm(false)}>
-          {dismiss => (
-            <section className="reset-card" onClick={(event) => event.stopPropagation()}>
-              <small>Reset today?</small>
-              <h2 id="reset-title">Start over from task one?</h2>
-              <p>This clears today’s answers and progress on this device. Your name and saved phone numbers stay put.</p>
-              <div>
-                <button type="button" onClick={dismiss} autoFocus>Keep my progress</button>
-                <button type="button" className="primary" onClick={reset}>Reset today</button>
-              </div>
-            </section>
-          )}
-        </Modal>
+        <ConfirmInteraction label="Reset today" title="Start over from task one?" emblem={<OperationalEmblem kind="clock" />}
+          description="This clears today’s answers and progress on this device. Your name and saved phone numbers stay put."
+          cancelLabel="Keep my progress" confirmLabel="Reset today"
+          returnFocus={resetTriggerRef} onDismiss={() => setShowResetConfirm(false)} onConfirm={reset} />
       )}
 
       {installMessage && <div className="install-toast" role="status">{installMessage}</div>}

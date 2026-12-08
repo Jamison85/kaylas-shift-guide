@@ -1,0 +1,256 @@
+/* The inspection plate and its orbit are shared with the other operational emblems. */
+.decision-emblem[data-kind="clock"] .decision-emblem__object,
+.decision-emblem[data-kind="seal"] .decision-emblem__object {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+}
+
+.decision-emblem[data-kind="clock"] .decision-emblem__face,
+.decision-emblem[data-kind="seal"] .decision-emblem__face {
+  width: 82%;
+  height: 82%;
+  margin: 0;
+  border-radius: 50%;
+}
+
+.decision-emblem[data-kind="clock"] .decision-emblem__face::before {
+  inset: 7%;
+  border: 1px dashed #755048;
+  border-radius: 50%;
+  background: none;
+}
+
+.decision-emblem[data-kind="clock"] .decision-emblem__detail {
+  top: 17px;
+  left: 28px;
+  width: 14px;
+  height: 15px;
+  transform: rotate(20deg);
+  transform-origin: bottom left;
+  border: solid #674537;
+  border-width: 0 0 2px 2px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.decision-emblem[data-kind="clock"] .decision-emblem__detail::after,
+.decision-emblem[data-kind="seal"] .decision-emblem__detail::after { display: none; }
+
+.decision-emblem[data-kind="seal"] .decision-emblem__face {
+  background: radial-gradient(circle, #eab68b, #b87859 61%, #805042 64% 70%, #e5b285 71%);
+}
+
+.decision-emblem[data-kind="seal"] .decision-emblem__face::before {
+  inset: 12%;
+  border: 1px solid #f2c3a4;
+  border-radius: 50%;
+  background: none;
+}
+
+.decision-emblem[data-kind="seal"] .decision-emblem__detail { display: none; }
+.decision-emblem[data-kind="seal"] .decision-emblem__seal { top: 31px; left: calc(50% - 16px); }
+
+.decision-emblem[data-kind="safe"] .decision-emblem__object,
+.decision-emblem[data-kind="crate"] .decision-emblem__object {
+  width: 68px;
+  height: 53px;
+  margin-top: 4px;
+}
+
+.decision-emblem[data-kind="safe"] .decision-emblem__face,
+.decision-emblem[data-kind="crate"] .decision-emblem__face { margin-top: 0; }
+.decision-emblem[data-kind="safe"] .decision-emblem__face {
+  background: linear-gradient(145deg, #d3a58c, #7b5454);
+}
+
+.decision-emblem[data-kind="safe"] .decision-emblem__face::before {
+  inset: 9% 12%;
+  border: 1px solid #684650;
+  border-radius: 3px;
+  background: none;
+}
+.decision-emblem[data-kind="safe"] .decision-emblem__detail {
+  top: 15px;
+  left: 19px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.decision-emblem[data-kind="safe"] .decision-emblem__detail::after { inset: 5px 4px; }
+
+.decision-emblem[data-kind="crate"] .decision-emblem__face {
+  background: repeating-linear-gradient(0deg, #836457 0 1px, #dcb696 2px 9px);
+}
+
+.decision-emblem[data-kind="crate"] .decision-emblem__face::before {
+  inset: 2px 9px 2px auto;
+  width: 3px;
+  background: #8a6555;
+  box-shadow: -30px 0 #8a6555;
+}
+
+.decision-emblem[data-kind="crate"] .decision-emblem__detail { display: none; }
+
+.decision-emblem[data-kind="ticket"] .decision-emblem__object {
+  width: 69px;
+  height: 45px;
+  border-radius: 6px;
+  transform: rotate(-15deg);
+}
+
+.decision-emblem[data-kind="ticket"] .decision-emblem__face {
+  width: 87%;
+  height: 78%;
+  margin: 0;
+  border: 1px dashed #8b5a55;
+}
+
+.decision-emblem[data-kind="ticket"] .decision-emblem__face::before {
+  inset: 19% 20% 19% auto;
+  width: 14px;
+  background: repeating-linear-gradient(90deg, #855c4f 0 1px, transparent 1px 3px);
+}
+
+.decision-emblem[data-kind="ticket"] .decision-emblem__detail {
+  top: 13px;
+  left: 12px;
+  width: 22px;
+  height: 15px;
+  border-radius: 3px;
+}
+.decision-emblem[data-kind="ticket"] .decision-emblem__detail::after { inset: 4px 5px; }
+
+.signature-emblem-slot {
+  position: relative;
+  display: block;
+  width: 50px;
+  height: 46px;
+  flex: none;
+  isolation: isolate;
+}
+
+.signature-emblem-slot > .decision-emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 126px;
+  height: 103px;
+  transform: translate(-50%, -50%) scale(.47);
+  pointer-events: none;
+}
+
+.signature-notice {
+  --notice-ink: #f8e9e1;
+  --notice-accent: #efbd99;
+  display: flex;
+  min-width: 0;
+  gap: 9px;
+  align-items: start;
+  padding: 10px 12px 11px 7px;
+  border-left: 2px solid #b77e71;
+  border-radius: 4px 9px 9px 4px;
+  color: var(--notice-ink);
+  background: radial-gradient(ellipse at 6% 5%, #57364b, transparent 52%), #302136;
+}
+.signature-notice[data-tone="timing"] {
+  --notice-ink: #412e32;
+  --notice-accent: #714637;
+  background: #f6e4d7;
+}
+.signature-notice[data-tone="transition"], .signature-notice[data-tone="recovery"] {
+  --notice-ink: #422b45;
+  --notice-accent: #62426a;
+  background: #efe3eb;
+  border-left-color: #88658e;
+}
+.signature-notice[data-tone="completion"] {
+  --notice-ink: #233e32;
+  --notice-accent: #2e5340;
+  background: #e8eee4;
+  border-left-color: #758c74;
+}
+.signature-notice__copy { min-width: 0; }
+.signature-notice__copy > small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--notice-accent);
+  font-size: .69rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.signature-notice__copy > h3 { margin: 0; color: var(--notice-ink); font: 650 1.03rem/1.22 var(--display-font); }
+.signature-notice p { margin: 3px 0 0; color: var(--notice-ink); font-size: .88rem; line-height: 1.46; }
+.signature-notice dl { color: var(--notice-ink); }
+.signature-notice ol { margin: 8px 0 0; padding-left: 21px; color: var(--notice-ink); font-size: .88rem; line-height: 1.46; }
+.signature-notice ol > li + li { margin-top: 3px; }
+
+.signature-dialog__description {
+  margin: 0 6px 8px;
+  color: var(--decision-ivory);
+  font-size: .94rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.signature-confirm__actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); gap: 8px; }
+.signature-confirm__actions button { font-size: .86rem; }
+.signature-confirm__destructive {
+  min-height: 49px;
+  padding: 6px 8px;
+  border: 1px solid #d5a29d;
+  border-radius: 9px;
+  color: #ffe6de;
+  background: #4d2a43;
+  font-weight: 750;
+}
+.signature-confirm__destructive:active { transform: translateY(1px); }
+
+.till-field-note {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #d6ae91;
+  border-radius: 5px 5px 9px 5px;
+  color: #473238;
+  background:
+    repeating-linear-gradient(0deg, #6d423c07 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse at 103% 102%, #e9c2aa, transparent 48%),
+    #fbeddc;
+}
+
+.till-field-note::before {
+  position: absolute;
+  inset: 0 auto 0 6px;
+  border-left: 1px dashed #9c706866;
+  pointer-events: none;
+  content: "";
+}
+
+.till-field-note summary {
+  display: grid;
+  min-height: 50px;
+  grid-template-columns: 42px minmax(0, 1fr) 15px;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 9px 3px 8px;
+  list-style: none;
+}
+
+.till-field-note summary::-webkit-details-marker { display: none; }
+.till-field-note summary:focus-visible { outline-offset: -3px; }
+.till-field-note .signature-emblem-slot { width: 42px; height: 41px; }
+.till-field-note .signature-emblem-slot > .decision-emblem { transform: translate(-50%, -50%) scale(.39); }
+.till-field-note strong { display: block; font: 670 .98rem/1.18 var(--display-font); }
+.till-field-note small { color: #62464b; font-size: .75rem; }
+.till-field-note__crease {
+  width: 7px;
+  height: 7px;
+  transform: translateY(-1px) rotate(45deg);
+  border: solid #6d4653;
+  border-width: 0 1.5px 1.5px 0;
+}
+.till-field-note[open] .till-field-note__crease { transform: translateY(2px) rotate(-135deg); }
+.till-field-note p { margin: 0; padding: 0 13px 11px 55px; color: #503841; font-size: .88rem; line-height: 1.47; }

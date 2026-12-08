@@ -254,6 +254,7 @@ dialog.decision-modal::backdrop {
   box-shadow: inset 0 1px #ffc7ad1b, 0 3px 8px #13091633;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 160ms, border-color 160ms, box-shadow 160ms, transform 160ms var(--ease-press);
 }
 .decision-option:active { transform: translateY(1px); }

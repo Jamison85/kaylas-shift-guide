@@ -1,0 +1,94 @@
+import { useId, useRef } from "react";
+import Modal from "./Modal";
+import "./decision-modal.css";
+import "./signature-interaction.css";
+
+const categoryEmblems = {
+  "Front End": "clock",
+  "2593 Task List": "clipboard",
+  "Cash / Safe": "safe",
+  "After Bookwork": "crate",
+  Lottery: "ticket",
+};
+
+export function OperationalEmblem({ kind = "clipboard" }) {
+  return (
+    <span className="decision-emblem" data-kind={kind} aria-hidden="true">
+      <span className="decision-emblem__orbit" />
+      <span className="decision-emblem__orbit decision-emblem__orbit--wide" />
+      <span className="decision-emblem__object">
+        <span className="decision-emblem__face" />
+        <span className="decision-emblem__detail" />
+      </span>
+      <span className="decision-emblem__seal"><i className="decision-check" /></span>
+    </span>
+  );
+}
+
+export function SignatureDialog({ label, title, emblem, onDismiss, returnFocus, description,
+  closeLabel = "Close decision", initialFocus,
+  children, actions }) {
+  const id = useId();
+  return (
+    <Modal className="decision-modal" labelledBy={id} onClose={onDismiss} returnFocus={returnFocus} initialFocus={initialFocus}>
+      {dismiss => (
+        <div className="decision-modal__body">
+          <button type="button" className="decision-modal__close" aria-label={closeLabel} onClick={dismiss}
+            autoFocus={!initialFocus}>
+            <span aria-hidden="true">×</span>
+          </button>
+          <div className="decision-modal__scroll">
+            <header className="decision-modal__header">
+              {emblem}
+              {label && <p className="decision-modal__label">{label}</p>}
+              <h2 id={id}>{title}</h2>
+            </header>
+            {description && <p className="signature-dialog__description">{description}</p>}
+            {children}
+          </div>
+          <footer className="decision-modal__footer">{actions(dismiss)}</footer>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+export function SignatureNotice({ tone, emblem, label, title, children, actions, className = "" }) {
+  return (
+    <section className={`signature-notice ${className}`} data-tone={tone}>
+      {emblem && <span className="signature-emblem-slot"><OperationalEmblem kind={emblem} /></span>}
+      <div className="signature-notice__copy">
+        {label && <small>{label}</small>}
+        {title && <h3>{title}</h3>}
+        {children}
+        {actions}
+      </div>
+    </section>
+  );
+}
+
+export function FieldNote({ category, title, children }) {
+  return (
+    <details className="till-field-note">
+      <summary>
+        <span className="signature-emblem-slot"><OperationalEmblem kind={categoryEmblems[category]} /></span>
+        <span><strong>Till’s field notes</strong>{title && <small>{title}</small>}</span>
+        <span className="till-field-note__crease" aria-hidden="true" />
+      </summary>
+      <p>{children}</p>
+    </details>
+  );
+}
+
+export function ConfirmInteraction({ title, description, cancelLabel, confirmLabel, onConfirm, ...dialog }) {
+  const cancel = useRef(null);
+  return (
+    <SignatureDialog {...dialog} title={title} description={description} closeLabel="Close confirmation" initialFocus={cancel}
+      actions={dismiss => (
+        <div className="signature-confirm__actions">
+          <button type="button" className="decision-modal__continue" onClick={dismiss} ref={cancel}>{cancelLabel}</button>
+          <button type="button" className="signature-confirm__destructive" onClick={() => dismiss(onConfirm)}>{confirmLabel}</button>
+        </div>
+      )} />
+  );
+}

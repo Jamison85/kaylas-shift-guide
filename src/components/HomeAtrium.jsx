@@ -152,10 +152,15 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, reply, 
     }
   }, [clip, phase, finishClip]);
 
+  const hour = new Date().getHours();
+  const light = hour < 8 ? "dawn" : hour < 16 ? "day" : "evening";
+
   return (
     <section className={`home ${showTill ? "home--atrium" : "home--plain"}`}>
       <div className="atrium-window" data-welcome={clip === "welcome" ? phase : "still"}
         data-arrived={workspaceReached || undefined}
+        data-light={light}
+        data-idle-light={animate && !paused && phase === "still" && !tubeNote ? light : undefined}
         data-clip={phase !== "still" ? clip : undefined} data-clip-phase={phase}>
         {showTill && (
           <div className="atrium-media">

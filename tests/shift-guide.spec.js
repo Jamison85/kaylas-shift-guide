@@ -106,6 +106,42 @@ test("Ask Till recognizes a missing Safe Report and opens the right instruction 
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toEqual(sample);
 });
 
+test("the guided step survives mode changes, an interruption, and resume from Home", async ({ page }) => {
+  await start(page);
+  await page.locator(".start").click();
+  await page.getByRole("button", { name: "Next step", exact: true }).click();
+  const step = page.getByRole("button", { name: /Separate urgent from cosmetic/ });
+  await expect(step).toBeFocused();
+  await expect(step).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: "Quick", exact: true }).click();
+  await expect(step).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.locator(".start")).toContainText("Resume step 2 of 5");
+  await expect(page.locator(".start")).toContainText("Separate urgent from cosmetic");
+  await page.locator(".start").click();
+  await expect(step).toBeFocused();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(step).toHaveAttribute("aria-expanded", "true");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject({
+    currentIndex: 0, stepIndex: 1, completed: [],
+  });
+});
+
+test("reviewing a completed task keeps the bookmark in the active task", async ({ page }) => {
+  await start(page, { [dayKey]: JSON.stringify({ ...sample, stepIndex: 1 }) });
+  await page.locator(".start").click();
+  await page.getByRole("button", { name: "← Back" }).click();
+  await expect(page.getByRole("heading", { name: "Store Walk" })).toBeVisible();
+  await page.getByRole("button", { name: /Next task/ }).click();
+  await expect(page.getByRole("button", { name: /Check the money already inside/ })).toBeFocused();
+  await page.getByRole("button", { name: "← Back" }).click();
+  await page.locator(".mini__brand").click();
+  await expect(page.locator(".start")).toContainText("Resume step 2 of 3");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toMatchObject({
+    currentIndex: 1, stepIndex: 1, completed: ["store-walk"],
+  });
+});
+
 test("a failed write remains usable across screens and can be saved on the next edit", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
@@ -262,6 +298,39 @@ test("an unanswered inspection can be dismissed and reopened with accessible foc
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(667);
 });
 
+test("returning to an unanswered decision restores its exact step without opening a dialog", async ({ page }) => {
+  await startHealth(page, "learn");
+  const opener = page.getByRole("button", { name: /Open Health Inspection/ });
+  const dialog = page.getByRole("dialog", { name: healthQuestion });
+  await opener.click();
+  await dialog.getByRole("button", { name: "Close decision" }).click();
+  await page.reload();
+  await expect(page.locator(".start")).toContainText("Resume step 6 of 8");
+  await page.locator(".start").click();
+  await expect(opener).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await opener.click();
+  await expect(dialog).toBeVisible();
+});
+
+test("the scratcher decision appears after the display check and keeps the selected procedure at that step", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "lottery-refill");
+  const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+  await start(page, { [dayKey]: JSON.stringify({ currentIndex, completed, mode: "learn", answers: {} }) });
+  await page.locator(".start").click();
+  const dialog = page.getByRole("dialog", { name: "Did you find any empty scratcher slots?" });
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Next step", exact: true }).click();
+  await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+  await dialog.getByText("Refill the matching slots", { exact: true }).click();
+  await expect(dialog).toContainText("Do not activate them again");
+  await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Confirm the empty slots/ })).toBeFocused();
+  await expect(page.locator(".step-detail .signature-notice")).toContainText("Pull only the books the cashier is out of.");
+  const progress = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey);
+  expect(progress).toMatchObject({ completed, stepIndex: 1, answers: { "lottery-refill": "yes" } });
+});
+
 test("the cached guide and fonts work offline through the final task", async ({ page, context }) => {
   await start(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -281,7 +350,7 @@ test("the cached guide and fonts work offline through the final task", async ({ 
         const triggerIndex = task.steps.findIndex(step => step.decisionAction === "open");
         await page.locator(`[data-guide-step="${triggerIndex}"]`).click();
         const dialog = page.getByRole("dialog", { name: task.decision.question });
-        await dialog.getByText("Choose Not Applicable", { exact: true }).click();
+        await dialog.getByText(task.decision.modal.noDescription ?? "Choose Not Applicable", { exact: true }).click();
         await dialog.getByRole("button", { name: "Continue" }).click();
       } else await page.getByRole("button", { name: "No", exact: true }).click();
     }

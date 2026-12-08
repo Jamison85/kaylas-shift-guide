@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-export default function Modal({ className, label, labelledBy, onClose, returnFocus, children }) {
+export default function Modal({ className, label, labelledBy, onClose, returnFocus, initialFocus, children }) {
   const ref = useRef(null);
   const exitAnimation = useRef(null);
 
@@ -10,6 +10,7 @@ export default function Modal({ className, label, labelledBy, onClose, returnFoc
     const opener = returnFocus?.current || document.activeElement;
     const overflow = document.body.style.overflow;
     dialog.showModal();
+    initialFocus?.current?.focus({ preventScroll: true });
     // Keep the existing autofocus choices (input, close button, or safe reset choice).
     document.body.style.overflow = "hidden";
     return () => {
@@ -18,7 +19,7 @@ export default function Modal({ className, label, labelledBy, onClose, returnFoc
       document.body.style.overflow = overflow;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [returnFocus]);
+  }, [initialFocus, returnFocus]);
 
   const dismiss = (afterClose) => {
     if (exitAnimation.current) return;

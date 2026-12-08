@@ -1,14 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Modal from "./Modal";
+import { SignatureNotice } from "./SignatureInteraction";
 import { guideTasks } from "../data/guide";
 import { findHelp, getAdvice, problems, stepText } from "../data/till-help";
 import tillAtDesk from "../till/art/peep-work.webp";
 import "./ask-till.css";
 
-function Advice({ task, title, action, stepIndex, answer, mode, onOpenTask }) {
+function Advice({ task, title, action, stepIndex, answer, mode, onOpenTask, exception }) {
+  const emblem = task.category === "Lottery" ? "ticket" : task.category === "Cash / Safe" ? "safe" : "clipboard";
   return (
-    <section className="ask-till__advice">
-      <h3>{title}</h3>
+    <SignatureNotice className="ask-till__advice" tone={exception ? "exception" : "recovery"}
+      emblem={emblem} title={title}>
       <p>{getAdvice(task, stepIndex, answer)}</p>
       {mode === "learn" && (
         <dl>
@@ -19,7 +21,7 @@ function Advice({ task, title, action, stepIndex, answer, mode, onOpenTask }) {
       <button type="button" className="ask-till__action" onClick={() => onOpenTask(task.id, stepIndex)}>
         {action}<span aria-hidden="true">→</span>
       </button>
-    </section>
+    </SignatureNotice>
   );
 }
 
@@ -47,7 +49,7 @@ export default function AskTill({ mode, task, answer, stepIndex, resumeTask, res
   const renderProblem = (problem) => (
     <Advice key={problem.taskId} task={guideTasks.find(item => item.id === problem.taskId)}
       title={problem.title} action={problem.action} stepIndex={problem.stepIndex} answer={problem.decision}
-      mode={panel === "menu" ? "quick" : mode} onOpenTask={onOpenTask} />
+      mode={panel === "menu" ? "quick" : mode} onOpenTask={onOpenTask} exception={problem.taskId !== "register-two"} />
   );
 
   return (
