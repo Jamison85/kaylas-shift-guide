@@ -18,24 +18,24 @@ The pre-overhaul production revision is on `backup/pre-till-animation-overhaul-2
 
 ## The connected workplace
 
-Home uses the approved atrium and workstation art. The desk window shows the current guide bookmark, the most recently checked-off task, and the guide’s sign-off state. These are projections of the existing progress record. Skipped branches do not add to the file tray. Resuming from the desk uses the same bookmark as Home and Ask Till.
+The Home command surface sits above a cutaway of the handset. The approved opening stills cover the film and its fallback. Visit Till crops the same device artwork to frame Workstation, Dispatch, and Records. The workstation and recent file list read the current guide bookmark, actual check-offs, and sign-off state. Skipped branches do not add to the file tray. Resuming from the desk uses the same bookmark as Home and Ask Till.
 
 Floor operations, accounting and records, and inventory and logistics identify the guide’s areas of work. They share the existing workspace art. Ask Till and the decision dialogs use the same dispatch indicator as the existing tube port, which changes when a note is sending or received. Field Notes carry the archives mark.
 
-The optional desk view uses a still and a short CSS shutter. Reduced motion opens it immediately. Neither opening the desk nor viewing its drawer changes guide data. The guide has no defined clock deadlines or connection to store systems, so the world reflects guide activity only.
+The optional desk view uses the fixed artwork and a short CSS shutter. Reduced motion opens it immediately. Visiting stations or the drawer does not write progress. The Home view animates a single filing cue when a new check-off returns from the guide. It shows a waiting-decision indicator only when the saved step requires an unanswered decision. The guide has no defined clock deadlines or connection to store systems, so the world reflects guide activity only.
 
 ## Behind the Glass production assets
 
-The welcome clip hands off to its approved workstation still. Home and Visit Till use that same camera source. The Home queue shows the next eligible guide task, and previewing it uses the existing task-reference navigation. Resume continues to use the saved bookmark in both Learn and Quick.
+The welcome clip hands off through its approved workstation still into the handset cutaway. The Home queue shows the next eligible guide task, and previewing it uses the existing task-reference navigation. Resume continues to use the saved bookmark in both Learn and Quick.
 
 | Asset in `src/till/art` | Output dimensions | Use |
 | --- | --- | --- |
-| `till-welcome.mp4` and `till-workspace.webp` | 612 × 1088 video and 720 × 1280 still | Approved arrival, Home workstation window, and Visit Till |
-| `desk-conduit.webp` | 850 × 78 | Transparent copper and lamp assembly at the boundary between the room and the control surface |
+| `till-welcome.mp4` and `till-workspace.webp` | 612 × 1088 | Approved arrival and fallback |
+| `phone-interior.webp` | 1000 × 1250 | Current handset cutaway, reused for three in-device viewpoints |
+| `poster.webp` | 240 × 650 | Exact approved Till cutout composited at the workstation |
 | `dispatch-manifold.webp` | 960 × 210 | Transparent glass tube and copper fittings across decision dispatches |
 | `dispatch-port.webp` | 300 × 231 | Transparent mechanical socket behind the existing operational emblems |
-| `workstation-fittings.webp` | 900 × 527 | Transparent edge fittings shared by the Home and Visit Till windows |
 
-The new hardware was generated from the concept references as separate image layers, cropped, and encoded as WebP with alpha. The dispatch plate, question, answer tiles, and guidance are rendered by the existing React components. There is no additional animation runtime. The conduit responds once to an actual dispatch, tube delivery, or welcome handoff. System reduced motion suppresses decorative movement.
+The dispatch plate, question, answer tiles, and guidance are rendered by the existing React components. The new cutaway uses one optimized environment plate and the approved character cutout. CSS positions the lamps and animates the short capsule, file, and welcome cues. The buttons, state labels, and recorded guide values stay in React. System reduced motion suppresses decorative movement.
 
-A future physical expansion would need clean records and stockroom backgrounds with the same eye-level perspective and desk scale, plus isolated foreground machinery. A useful source format would be 1440 × 2560 for each vertical scene with subject-safe crops at both 412 × 915 and 320 × 610. Moving machine parts would need transparent frame sequences registered to the same scene coordinates. The current screens reuse the approved workstation for those departments.
+New approved artwork can be imported from `src/till/art/command`, `workplace`, `transition`, `dispatch`, `records`, `emblems`, `lighting`, `resident`, and `visit` as each set lands. Keep registered masters and film references outside the offline asset bundle. Retain the current plates as references for camera matching and the existing films as motion fallbacks.

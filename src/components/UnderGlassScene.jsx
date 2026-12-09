@@ -1,0 +1,47 @@
+import interior from "../till/art/phone-interior.webp";
+import till from "../till/art/poster.webp";
+
+export const stations = [
+  { id: "desk", label: "Workstation" },
+  { id: "dispatch", label: "Dispatch" },
+  { id: "records", label: "Records" },
+];
+
+export function InsidePhone({ activity = "ready", light, animate, station }) {
+  return (
+    <div className="inside-phone" data-activity={activity} data-light={light}
+      data-camera={station} data-animate={animate || undefined} aria-hidden="true">
+      <div className="inside-phone__art">
+        <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" />
+        <img className="inside-phone__till" src={till} alt="" width="240" height="650" decoding="async" />
+        <i className="inside-phone__lamp inside-phone__lamp--desk" />
+        <i className="inside-phone__lamp inside-phone__lamp--dispatch" />
+        <i className="inside-phone__lamp inside-phone__lamp--records" />
+        <i className="inside-phone__lamp inside-phone__lamp--engine" />
+        <i className="inside-phone__capsule" />
+        <i className="inside-phone__file" />
+      </div>
+    </div>
+  );
+}
+
+const activityLabels = {
+  ready: "Workstation online",
+  decision: "Decision on the desk",
+  dispatch: "Ask Till line open",
+  sending: "Tube in transit",
+  received: "Tube note delivered",
+  filed: "Filed in the guide",
+  closed: "Shift signed off",
+};
+
+export function DeviceStatus({ activity }) {
+  return (
+    <div className="device-status">
+      <span>Inside your phone</span>
+      <span className="device-status__activity" data-activity={activity} aria-live="polite">
+        <i aria-hidden="true" />{activityLabels[activity]}
+      </span>
+    </div>
+  );
+}

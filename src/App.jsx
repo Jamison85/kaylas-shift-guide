@@ -243,6 +243,7 @@ function DailyGuide({ day, storageWarning }) {
   const [tillResident] = useState(createTillResident);
   const [tillEvent, setTillEvent] = useState(null);
   const [completion, setCompletion] = useState(null);
+  const [pendingFile, setPendingFile] = useState(null);
   const [homeNote, setHomeNote] = useState(null);
   const [nextTubeNote, setNextTubeNote] = useLocalStorage(TUBE_NOTE_KEY, 0, normalizeTubeNoteIndex);
   const tillEventNumber = useRef(0);
@@ -284,9 +285,10 @@ function DailyGuide({ day, storageWarning }) {
   const queue = guideTasks.filter(item => !completed.has(item.id) && !skippedTaskIds.has(item.id));
   const nextInQueue = queue.find(item => item !== continueTask);
   const checkedOff = progress.completed.filter(id => !skippedTaskIds.has(id));
-  const lastCheckedOff = guideTasks.find(item => item.id === checkedOff.at(-1));
+  const recentFiles = checkedOff.slice(-4).reverse().map(id => guideTasks.find(item => item.id === id));
   const desk = workstationForGuide({
-    task: continueTask, step: resumeAction, checkedOff: checkedOff.length, lastCheckedOff, finished: allDone,
+    task: continueTask, step: resumeAction, checkedOff: checkedOff.length, recentFiles, finished: allDone,
+    decisionWaiting: !answers[continueTask.id] && continueTask.steps[continueStep]?.decisionAction === "open",
   });
   const helpTask = screen === "task" ? task : continueTask;
   const taskStep = taskView?.returnTo || index !== savedIndex ? taskView?.stepIndex : progress.stepIndex;
@@ -362,6 +364,7 @@ function DailyGuide({ day, storageWarning }) {
     setHomeNote(tubeNotes[nextTubeNote]);
     setNextTubeNote(nextTubeNote + 1);
   }, [nextTubeNote, setNextTubeNote]);
+  const clearPendingFile = useCallback(() => setPendingFile(null), []);
   const setMode = (nextMode) => setProgress((current) => ({ ...current, mode: nextMode }));
   const setDecision = (taskId, answer) => setProgress((current) => {
     if (current.answers[taskId] === answer) return current;
@@ -400,6 +403,7 @@ function DailyGuide({ day, storageWarning }) {
     }));
     setTaskView(null);
     setCompletion(completed.has(task.id) ? null : task);
+    if (!completed.has(task.id)) setPendingFile(task.id);
     if (finished) reactWithTill("finish", task.id);
     else if (Math.floor(nextCompleted.size / 5) > Math.floor(completed.size / 5)) {
       reactWithTill("milestone", guideTasks[nextIndex].id);
@@ -431,6 +435,7 @@ function DailyGuide({ day, storageWarning }) {
   const reset = () => {
     setProgress((current) => ({ ...current, ...emptyProgress, mode: current.mode, stepIndex: undefined }));
     setTaskView(null);
+    setPendingFile(null);
     setShowResetConfirm(false);
     setScreen("home");
   };
@@ -513,6 +518,7 @@ function DailyGuide({ day, storageWarning }) {
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
             paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
+            filing={pendingFile === desk.lastCheckedOff?.id ? desk.lastCheckedOff : null} onFilingShown={clearPendingFile}
             onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote} onClearTubeNote={() => setHomeNote(null)}
             reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
             queue={nextInQueue && (

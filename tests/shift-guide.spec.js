@@ -174,9 +174,31 @@ test("Till’s desk reflects the saved place and the next guide check-off", asyn
   await page.locator(".done-next").click();
   await expect(page.locator(".task-handoff")).toContainText("Filed in the guide");
   await page.locator(".mini__brand").click();
+  await expect(page.locator(".device-status__activity")).toHaveText("Filed in the guide");
   await desk.click();
   await expect(dialog).toContainText("Last checked off · Reconcile Safe Report to End of Day");
   await expect(dialog).toContainText("Fix a Safe / EOD Mismatch");
+});
+
+test("the handset shows a waiting decision and its stations read existing guide data", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "health-dept");
+  const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+  const saved = { currentIndex, completed, mode: "learn", answers: {}, stepIndex: 5 };
+  await start(page, { [dayKey]: JSON.stringify(saved) });
+  await expect(page.locator(".device-status__activity")).toHaveText("Decision on the desk");
+  const trigger = page.getByRole("button", { name: "Visit Till", exact: true });
+  await trigger.click();
+  const world = page.getByRole("dialog", { name: "Till’s desk" });
+  await world.getByRole("button", { name: "Dispatch", exact: true }).click();
+  await expect(world.locator(".inside-phone")).toHaveAttribute("data-camera", "dispatch");
+  await expect(world.getByRole("region", { name: "Dispatch terminal" })).toContainText("Decision waiting in Health Inspection Task.");
+  await world.getByRole("button", { name: "Records", exact: true }).click();
+  await expect(world.getByRole("list", { name: "Recent guide check-offs" }).getByRole("listitem")).toHaveCount(4);
+  await world.getByRole("button", { name: "Workstation", exact: true }).click();
+  await expect(world.getByRole("region", { name: "Guide file" })).toContainText("Open Health Inspection");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toEqual(saved);
 });
 
 test("the desk files only checked-off tasks when the guide is signed off", async ({ page }) => {
