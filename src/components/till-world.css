@@ -53,7 +53,7 @@
     transform-origin: left;
     animation: world-trace 280ms var(--ease-out) both;
   }
-  .desk-window__scene::after {
+  .desk-window__scene[data-animate]::after {
     position: absolute;
     z-index: 2;
     inset: 0;
@@ -72,56 +72,6 @@
 }
 @keyframes world-trace { from { transform: scaleX(.12); } }
 @keyframes desk-shutter { from { transform: translateY(-68%); } }
-
-.desk-conduit {
-  position: relative;
-  height: clamp(19px, 6vw, 32px);
-  isolation: isolate;
-  pointer-events: none;
-}
-
-.desk-conduit img {
-  display: block;
-  width: min(100%, 345px);
-  height: 100%;
-  margin-inline: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 3px #110a15c0);
-}
-
-.desk-conduit::before {
-  position: absolute;
-  z-index: -1;
-  inset: 42% 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #d7a78596 20% 80%, transparent);
-  content: "";
-}
-
-.desk-conduit > span {
-  position: absolute;
-  inset: 12% 5%;
-  opacity: .22;
-  background: radial-gradient(ellipse at center, #efb282bd 0, #e78f634d 32%, transparent 64%);
-  mix-blend-mode: screen;
-}
-
-.atrium-work > .desk-conduit { margin: -1px -8px -1px; }
-.desk-window__ledger > .desk-conduit { margin: -19px -12px 0; }
-.home:is([data-arrival], [data-line="dispatch"], [data-line="sending"]) .desk-conduit > span,
-.desk-window__body[data-desk-state="bookmarked"] .desk-conduit > span { opacity: 1; }
-.home[data-line="received"] .desk-conduit > span { background: radial-gradient(ellipse, #bac99382, transparent 70%); opacity: .8; }
-.home[data-desk-state="closed"] .atrium-media::before { background: radial-gradient(ellipse at 67% 57%, #ecb17b56, transparent 67%); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .home:is([data-arrival], [data-line="dispatch"], [data-line="sending"]) .desk-conduit > span {
-    animation: world-trace 360ms var(--ease-out) both;
-  }
-  .home[data-arrival] .atrium-work { animation: command-handoff 360ms var(--ease-out) both; }
-  .desk-window__scene img { animation: desk-reveal 300ms var(--ease-out) both; }
-}
-@keyframes command-handoff { from { transform: translateY(4px); } }
-@keyframes desk-reveal { from { transform: scale(1.055); } }
 
 dialog.desk-window {
   width: min(calc(100% - var(--edge) - var(--right-edge)), 468px);
@@ -178,30 +128,6 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
   border-radius: 8px;
   background: #271b2e;
 }
-.desk-window__still { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 55%; }
-.workstation-fittings {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  width: 100%;
-  height: auto;
-  pointer-events: none;
-  filter: saturate(.86) drop-shadow(0 3px 4px #140b16a6);
-}
-.desk-window__scene .workstation-fittings { inset-block-start: -5%; }
-.home[data-line="dispatch"] .workstation-fittings { filter: saturate(1) brightness(1.18) drop-shadow(0 3px 4px #140b16a6); }
-.desk-window__frame {
-  position: absolute;
-  inset: 0;
-  border: 1px solid #e8ad884f;
-  border-radius: inherit;
-  background: radial-gradient(ellipse at var(--room-light-position), var(--room-light), transparent 60%);
-  box-shadow: inset 0 0 18px #251526;
-}
-[data-desk-state="closed"] .desk-window__frame {
-  background: radial-gradient(ellipse at 72% 70%, #efb27855, #351d3024 67%);
-}
-
 .desk-window__ledger {
   display: grid;
   gap: 9px;
@@ -295,9 +221,6 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
 .desk-drawer summary { min-height: 44px; padding: 11px 10px; font-size: .82rem; font-weight: 700; }
 .desk-drawer p { padding: 0 10px 11px; font: 480 .92rem/1.35 var(--display-font); }
 .desk-drawer summary:focus-visible { outline-color: var(--highlight); outline-offset: -2px; }
-@media (max-height: 520px) {
-  .desk-window__scene { height: 128px; }
-}
 
 .task-handoff[data-tone="completion"] .signature-notice__copy > small { font-size: .64rem; }
 .till-field-note .till-field-note__archive {

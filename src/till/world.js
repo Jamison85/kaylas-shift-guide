@@ -27,13 +27,15 @@ export function departmentForTask(task) {
   return departments[byCategory[task?.category]] ?? departments.operations;
 }
 
-export function workstationForGuide({ task, step, checkedOff, lastCheckedOff, finished }) {
+export function workstationForGuide({ task, step, checkedOff, recentFiles, finished, decisionWaiting }) {
   return {
     department: departmentForTask(task),
     task,
     step,
     checkedOff,
-    lastCheckedOff,
+    recentFiles,
+    lastCheckedOff: recentFiles[0],
+    decisionWaiting,
     finished,
     state: finished ? "closed" : step ? "bookmarked" : "ready",
     status: finished ? "Guide signed off" : step ? "Place held" : "Desk ready",

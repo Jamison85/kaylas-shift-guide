@@ -1,8 +1,6 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import Modal from "./Modal";
-import workspaceStill from "../till/art/till-workspace.webp";
-import conduit from "../till/art/desk-conduit.webp";
-import fittings from "../till/art/workstation-fittings.webp";
+import { InsidePhone, stations } from "./UnderGlassScene";
 import "./till-world.css";
 
 export function WorldSignal({ signal = "ready" }) {
@@ -24,21 +22,26 @@ export function StationLabel({ department, signal }) {
   );
 }
 
-export function DeskConduit() {
+function RecordCount({ desk }) {
   return (
-    <div className="desk-conduit" aria-hidden="true">
-      <img src={conduit} alt="" width="850" height="78" decoding="async" />
-      <span />
-    </div>
+    <section className="desk-records" aria-label="Guide records">
+      <span className="desk-records__tray" aria-hidden="true">
+        {Array.from({ length: Math.min(3, desk.checkedOff) }, (_, index) => (
+          <i key={index} style={{ "--file-offset": index }} />
+        ))}
+      </span>
+      <div>
+        <h3>{desk.checkedOff} checked off in the guide</h3>
+        {desk.lastCheckedOff && <p>Last checked off · {desk.lastCheckedOff.title}</p>}
+      </div>
+    </section>
   );
 }
 
-export function WorkstationFittings() {
-  return <img className="workstation-fittings" src={fittings} alt="" width="900" height="527" decoding="async" />;
-}
-
-export function DeskWindow({ desk, light, reply, returnFocus, onClose, onResume }) {
+export function DeskWindow({ desk, light, activity, animate, reply, tubeNote, returnFocus, onClose, onResume }) {
   const titleId = useId();
+  const zoneId = useId();
+  const [station, setStation] = useState("desk");
 
   return (
     <Modal className="desk-window" labelledBy={titleId} returnFocus={returnFocus} onClose={onClose}>
@@ -49,40 +52,53 @@ export function DeskWindow({ desk, light, reply, returnFocus, onClose, onResume 
             <h2 id={titleId}>Till’s desk</h2>
             <button type="button" aria-label="Close Till’s desk" className="desk-window__close" onClick={dismiss} autoFocus>×</button>
           </header>
-          <div className="desk-window__scene" aria-hidden="true">
-            <img className="desk-window__still" src={workspaceStill} alt="" width="720" height="1280" decoding="async" />
-            <WorkstationFittings />
-            <div className="desk-window__frame" />
+          <div className="desk-window__scene" data-animate={animate || undefined}>
+            <InsidePhone activity={activity} light={light} animate={animate} station={station} />
           </div>
-          <div className="desk-window__ledger">
-            <DeskConduit />
-            <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
-              <div className="desk-file__index">
-                <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
-                <span>{desk.finished ? "Closed" : desk.step ? "Bookmarked" : "Queued"}</span>
-              </div>
-              <h3>{desk.finished ? "Morning guide complete" : desk.task.title}</h3>
-              {desk.step && <p>{desk.step}</p>}
-              {!desk.finished && <button type="button" className="desk-file__open" onClick={() => dismiss(onResume)}>
-                {desk.step ? "Resume this step" : "Open in guide"} <span aria-hidden="true">→</span>
-              </button>}
-            </section>
-            <section className="desk-records" aria-label="Guide records">
-              <span className="desk-records__tray" aria-hidden="true">
-                {Array.from({ length: Math.min(3, desk.checkedOff) }, (_, index) => (
-                  <i key={index} style={{ "--file-offset": index }} />
-                ))}
-              </span>
-              <div>
-                <h3>{desk.checkedOff} checked off in the guide</h3>
-                {desk.lastCheckedOff && <p>Last checked off · {desk.lastCheckedOff.title}</p>}
-              </div>
-            </section>
-            <p className="desk-window__line"><b>Till</b> {reply}</p>
-            <details className="desk-drawer">
-              <summary>Desk drawer</summary>
-              <p>{desk.department.drawerNote}</p>
-            </details>
+          <nav className="desk-stations" aria-label="Inside the phone stations">
+            {stations.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={id === station} aria-controls={zoneId} onClick={() => setStation(id)}>
+                <WorldSignal signal={id === station ? "received" : "ready"} />{label}
+              </button>
+            ))}
+          </nav>
+          <div className="desk-window__ledger" id={zoneId}>
+            {station === "desk" && <>
+              <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
+                <div className="desk-file__index">
+                  <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
+                  <span>{desk.finished ? "Closed" : desk.step ? "Bookmarked" : "Queued"}</span>
+                </div>
+                <h3>{desk.finished ? "Morning guide complete" : desk.task.title}</h3>
+                {desk.step && <p>{desk.step}</p>}
+                {!desk.finished && <button type="button" className="desk-file__open" onClick={() => dismiss(onResume)}>
+                  {desk.step ? "Resume this step" : "Open in guide"} <span aria-hidden="true">→</span>
+                </button>}
+              </section>
+              <RecordCount desk={desk} />
+              <p className="desk-window__line"><b>Till</b> {reply}</p>
+              <details className="desk-drawer">
+                <summary>Desk drawer</summary>
+                <p>{desk.department.drawerNote}</p>
+              </details>
+            </>}
+            {station === "dispatch" && (
+              <section className="desk-dispatch" aria-label="Dispatch terminal">
+                <DispatchLabel signal={tubeNote ? "received" : "ready"}>{tubeNote ? "Last tube note" : "Tube line idle"}</DispatchLabel>
+                {tubeNote && <p>{tubeNote}</p>}
+                {desk.decisionWaiting && <p>Decision waiting in {desk.task.title}.</p>}
+              </section>
+            )}
+            {station === "records" && (
+              <section aria-label="Filing cabinet">
+                <RecordCount desk={desk} />
+                {desk.recentFiles.length > 0 ? (
+                  <ul className="desk-filing-list" aria-label="Recent guide check-offs">
+                    {desk.recentFiles.map(task => <li key={task.id}>{task.title}</li>)}
+                  </ul>
+                ) : <p className="desk-window__line">No guide check-offs yet.</p>}
+              </section>
+            )}
           </div>
         </article>
       )}
