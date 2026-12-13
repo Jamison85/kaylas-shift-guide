@@ -472,8 +472,26 @@ button.primary:disabled, .contact-phone button:disabled { color: #625467; backgr
 .move-on-check p { margin-top: 5px; color: var(--ink); font-size: .9rem; line-height: 1.48; }
 
 .contacts { margin-top: 19px; }
+.contacts__coverage {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: .87rem;
+  line-height: 1.48;
+}
 .contacts > div { margin-top: 7px; border-top: 1px solid var(--line); }
-.contacts details { border-bottom: 1px solid var(--line); }
+.contacts details, .contact-role { border-bottom: 1px solid var(--line); }
+.contact-role {
+  display: flex;
+  min-height: var(--tap);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 8px 7px;
+  color: var(--ink-soft);
+  font-size: .87rem;
+}
+.contact-role b { color: var(--ink); }
 .contacts summary { min-height: var(--tap); padding: 11px 7px; color: var(--accent-ink); font-size: .9rem; font-weight: 750; }
 .contacts details section { padding: 0 7px 12px; }
 .contacts details b { font-size: .79rem; }

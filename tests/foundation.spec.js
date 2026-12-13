@@ -88,7 +88,7 @@ test("lottery variance remains unresolved after No and reload until a real chang
   const dialog = page.getByRole("dialog", { name: /0 tickets over\/under/ });
   await activeStep(page).click();
   await dialog.getByText("A ticket count or dollar amount is off").click();
-  await expect(dialog).toContainText("more than a couple tickets or more than $20");
+  await expect(dialog).toContainText("more than a couple tickets or more than $20, stop and call Jamo before finalizing.");
   await dialog.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Unresolved in this guide" })).toBeVisible();
   await expect(checkOff(page)).toHaveCount(0);
@@ -156,20 +156,38 @@ test("resetting from guide completion restores focus and preserves employee sett
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), profile)).toEqual({ name: "Jamo", tillPreference: "quiet" });
 });
 
-test("contact links match visible names and a former GM number is never assigned to Store GM", async ({ page }) => {
-  const trusted = { jamo: "+1 (555) 555-0100", loretta: "555-555-0112" };
-  await start(page, progressFor("register-two"), "./", trusted);
+test("Store 2593 coverage names Jamo first and leaves former GM numbers untouched", async ({ page }) => {
+  const saved = { jamo: "+1 (555) 555-0100", loretta: "555-555-0112", "store-manager": "555-555-0113" };
+  await start(page, progressFor("register-two"), "./", saved);
+  const ask = page.getByRole("button", { name: "Ask Till", exact: true });
+  await ask.click();
+  await page.getByRole("button", { name: "Store contacts" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Ask Till" });
+  await expect(dialog.getByRole("heading", { name: "Store 2593 coverage" })).toBeFocused();
+  await expect(dialog).toContainText("Store 2593 currently has no GM. Call Jamo first");
+  await expect(dialog.locator(".contacts summary, .contact-role b")).toHaveText(["Jamo", "Allison", "Adria"]);
+  await expect(dialog.locator(".contact-role").filter({ hasText: "Allison" })).toContainText("Second in command");
+  await expect(dialog.locator(".contact-role").filter({ hasText: "Adria" })).toContainText("Additional store support");
+  await dialog.getByText("Jamo", { exact: true }).click();
+  await expect(dialog.getByRole("link")).toHaveCount(1);
+  await expect(dialog.getByRole("link", { name: "Call Jamo +1 (555) 555-0100", exact: true }))
+    .toHaveAttribute("href", "tel:+15555550100");
+  await page.keyboard.press("Escape");
+  await expect(ask).toBeFocused();
+
   await active(page).click();
-  await page.locator(".contacts").getByText("Jamo", { exact: true }).click();
-  const call = page.getByRole("link", { name: "Call Jamo +1 (555) 555-0100", exact: true });
-  await expect(call).toHaveAttribute("href", "tel:+15555550100");
-  await page.locator(".contacts").getByText("Store GM", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Add Store GM's number" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Call Store GM/ })).toHaveCount(0);
+  const help = page.locator(".contacts");
+  await expect(help).toContainText("Store 2593 currently has no GM. Call Jamo first");
+  await help.getByText("Jamo", { exact: true }).click();
+  await expect(help.getByRole("link")).toHaveCount(1);
+  await expect(help.getByRole("link", { name: "Call Jamo +1 (555) 555-0100", exact: true }))
+    .toHaveAttribute("href", "tel:+15555550100");
   await page.evaluate(axe.source);
   const { violations } = await page.evaluate(() => window.axe.run({ runOnly: ["label-content-name-mismatch"] }));
   expect(violations).toEqual([]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("kayla-guide-contact-numbers")))).toEqual(trusted);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("kayla-guide-contact-numbers")))).toEqual(saved);
+  expect(await page.evaluate(() => localStorage.getItem("before-rush-contact-numbers"))).toBeNull();
 });
 
 test.describe("enlarged text on phones", () => {

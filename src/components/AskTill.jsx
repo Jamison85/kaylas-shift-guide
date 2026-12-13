@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Modal from "./Modal";
+import StoreContacts from "./StoreContacts";
 import { SignatureNotice } from "./SignatureInteraction";
 import { DispatchLabel } from "./TillWorld";
 import { departmentForTask } from "../till/world";
@@ -41,7 +42,7 @@ export default function AskTill({ mode, task, answer, stepIndex, resumeTask, res
 
   useLayoutEffect(() => {
     if (panel === "search") search.current?.focus();
-    if (panel === "trouble") panelHeading.current?.focus();
+    if (panel === "trouble" || panel === "contacts") panelHeading.current?.focus();
   }, [panel]);
 
   const showMenu = () => {
@@ -76,6 +77,8 @@ export default function AskTill({ mode, task, answer, stepIndex, resumeTask, res
               onClick={panel === "trouble" ? showMenu : () => setPanel("trouble")}>I’m stuck</button>
             <button type="button" aria-pressed={panel === "search"}
               onClick={panel === "search" ? showMenu : () => setPanel("search")}>Find a task</button>
+            <button type="button" className="ask-till__contacts" aria-pressed={panel === "contacts"}
+              onClick={panel === "contacts" ? showMenu : () => setPanel("contacts")}>Store contacts</button>
           </div>
           {panel === "menu" && isMismatchTask && taskProblems.map(renderProblem)}
           {panel === "trouble" && (
@@ -85,6 +88,12 @@ export default function AskTill({ mode, task, answer, stepIndex, resumeTask, res
                 <Advice task={task} title="Next check" action="Open instructions" stepIndex={stepIndex ?? 0}
                   answer={answer} mode={mode} onOpenTask={onOpenTask} />
               )}
+            </section>
+          )}
+          {panel === "contacts" && (
+            <section className="ask-till__section">
+              <h3 ref={panelHeading} tabIndex={-1}>Store 2593 coverage</h3>
+              <StoreContacts />
             </section>
           )}
           {panel === "search" && (

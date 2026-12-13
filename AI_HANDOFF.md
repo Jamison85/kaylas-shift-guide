@@ -11,7 +11,7 @@ Mobile-first working/training guide for any opening employee at **Casey's Store 
 5. After setup, open the compact Home screen directly.
 6. **Start here** dominates Home.
 7. Health Department and Gas Inspection use Yes/No decisions revealing corresponding directions.
-8. If Jamo or the Store GM is clickable in an info area, each person's name appears only once in that bubble/panel.
+8. Use the current Store 2593 coverage in help panels. Offer a direct call only for Jamo when his number is saved on the device.
 9. Coworker character: tall, skinny, a little older, blond hair, blue eyes, red Casey's-style polo, expressive, and integrated into existing empty space.
 10. Do not add a dedicated character row or make the character cover instructions, values, decisions, or navigation.
 11. In Learn mode, the coworker can explain the task's purpose or deeper step context through the **Why?** dialog.
@@ -72,7 +72,7 @@ The coworker is not a sticker, mascot costume, or permanent header decoration. H
 - Normal result: 0 tickets over/under, $0 variance.
 - Delete/reset is allowed before finalizing to fix an entry.
 - Jamison is first chain call for lottery-system issues.
-- Larger concerns, especially more than a couple tickets or more than $20, go to Jamo or the current Store GM before finalizing.
+- Larger concerns, especially more than a couple tickets or more than $20, go to Jamo before finalizing.
 - Finalize with initials.
 - Regular lottery/lotto paid with purchase appears under Coupon tender.
 - Separate paid-out lines are individual/few paid-out transactions.
@@ -80,7 +80,7 @@ The coworker is not a sticker, mascot costume, or permanent header decoration. H
 ### Safe / drawer
 - Safe Report deposit number should match End of Day deposit tab.
 - First mismatch check: Drawers / Full Till.
-- Notify Jamo first, then the current Store GM; Richard only when district-level escalation is actually needed.
+- Notify Jamo first. Richard is for district-level escalation when it is actually needed.
 - Tender totals should match lottery and lotto sales reports.
 - Then Drop → Deposit → finalize cashiers → End of Day.
 
@@ -107,4 +107,4 @@ This project is a reconstruction of the latest settled requirements because the 
 
 Reference views keep the active bookmark and never change task answers or progress. A guide check-off is saved locally. Casey’s procedures are carried out and verified in the appropriate store system. A negative lottery variance stays unresolved. A Safe Report mismatch opens the approved drawer check and remains unresolved until the reports are rechecked.
 
-Keep the role-based Store GM label until the current assignment is confirmed. A saved number belonging to a previously named manager stays under its original key and is never assigned to the Store GM automatically.
+Store 2593 currently has no GM. Jamo confirmed on December 13, 2026 that he is the first call, Allison is second in command, and Adria is additional store support. The app lists that coverage under **Ask Till → Store contacts** and directs guide users to Jamo first. A former manager’s number stays under its original device key and is never assigned to another contact automatically.
