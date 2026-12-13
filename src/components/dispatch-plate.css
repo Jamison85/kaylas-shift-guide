@@ -12,7 +12,10 @@ dialog.decision-modal--dispatch {
   box-shadow: inset 0 0 0 2px #3c233c, inset 0 0 0 3px #d79a727d;
 }
 
-.decision-modal--dispatch .decision-modal__scroll { padding: 0 clamp(9px, 3.5vw, 17px) 7px; }
+.decision-modal--dispatch .decision-modal__scroll {
+  padding: 0 clamp(9px, 3.5vw, 17px) 7px;
+  container: dispatch / inline-size;
+}
 
 .dispatch-cap {
   margin: 0 0 8px;
@@ -71,9 +74,9 @@ dialog.decision-modal--dispatch {
   text-transform: uppercase;
 }
 .dispatch-paper__category::before, .dispatch-paper__category::after {
-  width: clamp(18px, 7vw, 31px);
+  width: clamp(0px, 5vw, 31px);
   height: 3px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   border-block: 1px solid #9a695972;
   content: "";
 }
@@ -163,4 +166,12 @@ dialog.decision-modal--dispatch {
   .dispatch-cap__port { width: 80px; max-height: 55px; }
   .dispatch-cap__emblem > .decision-emblem { transform: scale(.52); }
   .dispatch-paper > h2 { max-width: 26ch; }
+}
+
+/* Larger type needs full-width options without shrinking the labels or targets. */
+@container dispatch (max-width: 14.25em) {
+  .dispatch-paper { padding-inline: 7px; }
+  .dispatch-paper > h2 { hyphens: auto; letter-spacing: -.065em; }
+  .dispatch-paper .decision-modal__options { grid-template-columns: minmax(0, 1fr); }
+  .dispatch-paper .decision-option { min-height: 82px; }
 }

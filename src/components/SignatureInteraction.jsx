@@ -48,8 +48,8 @@ export function SignatureDialog({ label, title, emblem, onDismiss, returnFocus, 
               <>
                 <header className="dispatch-cap">
                   <div className="dispatch-cap__emblem" aria-hidden="true">
-                    <img className="dispatch-cap__manifold" src={manifold} alt="" width="960" height="210" />
-                    <img className="dispatch-cap__port" src={port} alt="" width="300" height="231" />
+                    <img className="dispatch-cap__manifold" src={manifold} alt="" width="960" height="210" onError={event => { event.currentTarget.hidden = true; }} />
+                    <img className="dispatch-cap__port" src={port} alt="" width="300" height="231" onError={event => { event.currentTarget.hidden = true; }} />
                     {emblem}
                   </div>
                   <DispatchLabel className="decision-modal__label">Till Communications · Dispatch</DispatchLabel>
@@ -80,13 +80,13 @@ export function SignatureDialog({ label, title, emblem, onDismiss, returnFocus, 
   );
 }
 
-export function SignatureNotice({ tone, emblem, label, title, children, actions, className = "" }) {
+export function SignatureNotice({ tone, emblem, label, title, headingAs: Heading = "h3", children, actions, className = "" }) {
   return (
     <section className={`signature-notice ${className}`} data-tone={tone}>
       {emblem && <span className="signature-emblem-slot"><OperationalEmblem kind={emblem} /></span>}
       <div className="signature-notice__copy">
         {label && <small>{label}</small>}
-        {title && <h3>{title}</h3>}
+        {title && <Heading>{title}</Heading>}
         {children}
         {actions}
       </div>

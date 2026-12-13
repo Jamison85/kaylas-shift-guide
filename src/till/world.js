@@ -38,6 +38,6 @@ export function workstationForGuide({ task, step, checkedOff, recentFiles, finis
     decisionWaiting,
     finished,
     state: finished ? "closed" : step ? "bookmarked" : "ready",
-    status: finished ? "Guide signed off" : step ? "Place held" : "Desk ready",
+    status: finished ? "Guide complete" : step ? "Place held" : "Desk ready",
   };
 }

@@ -115,6 +115,9 @@
   pointer-events: none;
 }
 
+.inside-phone__art[data-fallback] {
+  background: linear-gradient(#21162666, #211626), url("../till/art/till-workspace.webp") 48% 53% / cover no-repeat, #211626;
+}
 .inside-phone__art, .inside-phone__plate { position: absolute; inset: 0; width: 100%; height: 100%; }
 .inside-phone__plate { display: block; object-fit: fill; }
 .inside-phone__till {

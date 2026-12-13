@@ -2,7 +2,7 @@
 
 The approved 11461.png supplies the rig and still artwork. Till uses a single continuous view during app gestures. The runtime artwork and anchors are under `src/till/art`.
 
-`director.js` picks arrivals, replies, and occasional gestures using the active screen and task. Critical screens stay quiet unless a user event calls for a response. `resident.js` moves one canvas and renderer between the Home card, guide, and help. `stages.js` aligns the visible boundary with the actual card edge. `performances.js` sets which hands may reach over that boundary.
+`director.js` picks arrivals, replies, and occasional gestures using the active screen and task. Critical screens stay quiet unless a user event calls for a response. `resident.js` moves one canvas and renderer between supported guide and help anchors. `stages.js` aligns the visible boundary with the actual card edge. `performances.js` sets which hands may reach over that boundary.
 
 The scene loads its renderer when it first needs motion. The player only draws frames during a gesture and pauses when the scene leaves the viewport or the window is hidden. The approved still appears under the system reduced-motion preference or if the graphics context fails. Profile settings can quiet movement or hide Till. Help remains available in Learn and Quick.
 
@@ -39,3 +39,5 @@ The welcome clip hands off through its approved workstation still into the hands
 The dispatch plate, question, answer tiles, and guidance are rendered by the existing React components. The new cutaway uses one optimized environment plate and the approved character cutout. CSS positions the lamps and animates the short capsule, file, and welcome cues. The buttons, state labels, and recorded guide values stay in React. System reduced motion suppresses decorative movement.
 
 New approved artwork can be imported from `src/till/art/command`, `workplace`, `transition`, `dispatch`, `records`, `emblems`, `lighting`, `resident`, and `visit` as each set lands. Keep registered masters and film references outside the offline asset bundle. Retain the current plates as references for camera matching and the existing films as motion fallbacks.
+
+The handset view on Home uses the recovered environmental plate and approved Till poster. Its Workstation and Records reflect local bookmarks and guide check-offs. If the plate is unavailable, the approved workspace still or the plum surface keeps the guide and station controls usable.

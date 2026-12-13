@@ -69,7 +69,7 @@ function AtriumKey({ engaged, buttonRef, children, ...props }) {
 }
 
 export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpen, reply, tubeNote, desk, onResume,
-  onAskTill, onReceiveTubeNote, onClearTubeNote, filing, onFilingShown, taskCard, progress, queue, children }) {
+  onAskTill, onReceiveTubeNote, onClearTubeNote, filing, onFilingShown, taskCard, progress, progressDetail, queue, children }) {
   const [phase, setPhase] = useState(() => animate && welcome && !paused && canPlayWelcome() ? "loading" : "still");
   const [clip, setClip] = useState("welcome");
   const [workspaceReached, setWorkspaceReached] = useState(false);
@@ -176,6 +176,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
     <div className="atrium-work">
       {showTill && children}
       {progress}
+      <p className="guide-progress-detail">{progressDetail}</p>
       {taskCard}
     </div>
   );

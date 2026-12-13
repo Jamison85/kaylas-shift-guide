@@ -1,3 +1,4 @@
+import { useState } from "react";
 import interior from "../till/art/phone-interior.webp";
 import till from "../till/art/poster.webp";
 
@@ -8,12 +9,14 @@ export const stations = [
 ];
 
 export function InsidePhone({ activity = "ready", light, animate, station }) {
+  const [plateMissing, setPlateMissing] = useState(false);
+  const [tillMissing, setTillMissing] = useState(false);
   return (
     <div className="inside-phone" data-activity={activity} data-light={light}
       data-camera={station} data-animate={animate || undefined} aria-hidden="true">
-      <div className="inside-phone__art">
-        <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" />
-        <img className="inside-phone__till" src={till} alt="" width="240" height="650" decoding="async" />
+      <div className="inside-phone__art" data-fallback={plateMissing || undefined}>
+        {!plateMissing && <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" onError={() => setPlateMissing(true)} />}
+        {!tillMissing && !plateMissing && <img className="inside-phone__till" src={till} alt="" width="240" height="650" decoding="async" onError={() => setTillMissing(true)} />}
         <i className="inside-phone__lamp inside-phone__lamp--desk" />
         <i className="inside-phone__lamp inside-phone__lamp--dispatch" />
         <i className="inside-phone__lamp inside-phone__lamp--records" />
@@ -26,13 +29,13 @@ export function InsidePhone({ activity = "ready", light, animate, station }) {
 }
 
 const activityLabels = {
-  ready: "Workstation online",
+  ready: "Workstation ready",
   decision: "Decision on the desk",
   dispatch: "Ask Till line open",
   sending: "Tube in transit",
   received: "Tube note delivered",
   filed: "Filed in the guide",
-  closed: "Shift signed off",
+  closed: "Guide complete",
 };
 
 export function DeviceStatus({ activity }) {

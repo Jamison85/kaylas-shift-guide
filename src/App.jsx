@@ -6,8 +6,11 @@ import TaskFocus from "./components/TaskFocus";
 import AskTill from "./components/AskTill";
 import { ConfirmInteraction, OperationalEmblem } from "./components/SignatureInteraction";
 import { closingLines, guideTasks, wisdomLines } from "./data/guide";
+import { checkOffTask, normalizeProgress, recordAnswer } from "./data/guide-progress";
+import { useGuideHistory } from "./hooks/useGuideHistory";
 import { stepText } from "./data/till-help";
 import { useLocalStorage, useStorageWarning } from "./hooks/useLocalStorage";
+import { useOfflineGuide } from "./hooks/useOfflineGuide";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { createTillSession, getTillPreference } from "./till/director";
 import { createTillResident } from "./till/resident";
@@ -38,26 +41,7 @@ function legacyProgress(day) {
 }
 
 const emptyProfile = { name: "" };
-const taskIds = new Set(guideTasks.map((item) => item.id));
 const normalizeTubeNoteIndex = (value) => Number.isSafeInteger(value) && value >= 0 ? value % tubeNotes.length : 0;
-
-function normalizeProgress(value) {
-  const completed = Array.isArray(value?.completed) ? value.completed.filter((id) => taskIds.has(id)) : [];
-  const answers = Object.fromEntries(Object.entries(value?.answers || {}).filter(
-    ([id, answer]) => taskIds.has(id) && (answer === "yes" || answer === "no")
-  ));
-  const currentIndex = Number.isInteger(value?.currentIndex) ? value.currentIndex : undefined;
-  const stepIndex = value?.stepIndex;
-  return {
-    ...value,
-    completed: [...new Set(completed)],
-    answers,
-    mode: value?.mode === "quick" ? "quick" : "learn",
-    currentIndex,
-    stepIndex: Number.isInteger(stepIndex) && stepIndex >= 0
-      && stepIndex < (guideTasks[currentIndex]?.steps.length ?? 0) ? stepIndex : undefined,
-  };
-}
 
 function installGateAlreadySkipped() {
   try { return window.sessionStorage.getItem(INSTALL_GATE_KEY) === "yes"; }
@@ -232,8 +216,8 @@ function DailyGuide({ day, storageWarning }) {
   const displayName = typeof profile?.name === "string" ? profile.name.trim() : "";
   const fallback = useMemo(() => legacyProgress(day), [day]);
   const [progress, setProgress] = useLocalStorage(`before-rush-${day}`, fallback, normalizeProgress);
-  const [requestedScreen, setScreen] = useState("home");
-  const [taskView, setTaskView] = useState(null);
+  const { route, navigate, goHome: returnHome } = useGuideHistory(day);
+  const [review, setReview] = useState(null);
   const [showAskTill, setShowAskTill] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -250,51 +234,56 @@ function DailyGuide({ day, storageWarning }) {
   const profileTriggerRef = useRef(null);
   const resetTriggerRef = useRef(null);
   const askTillTriggerRef = useRef(null);
-  const taskViewNumber = useRef(0);
   const homeHeading = useRef(null);
   const finishHeading = useRef(null);
   const restoreHomeFocus = useRef(false);
+  const previousScreen = useRef("home");
   const { canInstall, isStandalone, install } = usePwaInstall();
+  const { status: offlineStatus, retry: retryOffline } = useOfflineGuide();
 
   const wisdom = useMemo(() => pick(wisdomLines, `${day}-open`), [day]);
   const closing = useMemo(() => pick(closingLines, `${day}-close`), [day]);
-  const completed = useMemo(() => new Set(progress.completed || []), [progress.completed]);
+  const completed = new Set(progress.completed);
+  const skipped = new Set(progress.skipped);
+  const unresolved = new Set(progress.unresolved);
+  const isCovered = id => (completed.has(id) || skipped.has(id)) && !unresolved.has(id);
   const completedCount = completed.size;
-  const mode = progress.mode === "quick" ? "quick" : "learn";
-  const answers = progress.answers || {};
-  const skippedTaskIds = useMemo(() => {
-    const skipped = new Set();
-    guideTasks.forEach((item) => {
-      const answer = answers[item.id];
-      (item.decision?.[`${answer}Skip`] || []).forEach((id) => skipped.add(id));
-    });
-    return skipped;
-  }, [answers]);
-  const firstIncomplete = guideTasks.findIndex((item) => !completed.has(item.id));
+  const covered = completedCount + skipped.size;
+  const progressSummary = `${completedCount} checked off · ${skipped.size} skipped · ${unresolved.size} unresolved`;
+  const mode = progress.mode;
+  const answers = progress.answers;
+  const firstIncomplete = guideTasks.findIndex(item => !isCovered(item.id));
   const allDone = firstIncomplete === -1;
-  const screen = requestedScreen === "complete" && !allDone ? "home" : requestedScreen;
-  const resumeIndex = allDone ? guideTasks.length - 1 : firstIncomplete;
-  const savedIndex = Math.max(0, Math.min(progress.currentIndex ?? resumeIndex, guideTasks.length - 1));
-  const canResumeSaved = !completed.has(guideTasks[savedIndex].id) && !skippedTaskIds.has(guideTasks[savedIndex].id);
+  const reference = route.screen === "reference";
+  const screen = reference ? "task" : route.screen === "complete" && !allDone ? "home" : route.screen;
+  const lastIndex = guideTasks.length - 1;
+  const resumeIndex = allDone ? lastIndex : firstIncomplete;
+  const savedIndex = progress.currentIndex ?? resumeIndex;
+  const canResumeSaved = !isCovered(guideTasks[savedIndex].id);
   const continueIndex = canResumeSaved ? savedIndex : resumeIndex;
   const continueStep = canResumeSaved ? progress.stepIndex : undefined;
-  const index = taskView?.index ?? savedIndex;
+  const index = reference ? route.index : continueIndex;
   const task = guideTasks[index];
   const continueTask = guideTasks[continueIndex];
   const resumeAction = stepText(continueTask.steps[continueStep]);
-  const queue = guideTasks.filter(item => !completed.has(item.id) && !skippedTaskIds.has(item.id));
-  const nextInQueue = queue.find(item => item !== continueTask);
-  const checkedOff = progress.completed.filter(id => !skippedTaskIds.has(id));
-  const recentFiles = checkedOff.slice(-4).reverse().map(id => guideTasks.find(item => item.id === id));
+  const queue = guideTasks.filter(item => !isCovered(item.id));
+  const nextInQueue = queue.find(item => item !== continueTask && !unresolved.has(item.id));
+  const recentFiles = progress.completed.slice(-4).reverse().map(id => guideTasks.find(item => item.id === id));
   const desk = workstationForGuide({
-    task: continueTask, step: resumeAction, checkedOff: checkedOff.length, recentFiles, finished: allDone,
+    task: continueTask, step: resumeAction, checkedOff: completedCount, recentFiles, finished: allDone,
     decisionWaiting: !answers[continueTask.id] && continueTask.steps[continueStep]?.decisionAction === "open",
   });
   const helpTask = screen === "task" ? task : continueTask;
-  const taskStep = taskView?.returnTo || index !== savedIndex ? taskView?.stepIndex : progress.stepIndex;
-  const percent = Math.round((completedCount / guideTasks.length) * 100);
-  const decisionAnswer = answers[task.id] || null;
-  const canComplete = !task.decision || Boolean(decisionAnswer);
+  const taskStep = reference ? (review?.route === route ? review.step : route.stepIndex) : continueStep;
+  const percent = Math.round((covered / guideTasks.length) * 100);
+  const decisionAnswer = reference && review?.route === route ? review.answer ?? answers[task.id] : answers[task.id];
+  const branchException = decisionAnswer && decisionAnswer === task.decision?.exceptionOn;
+  const isMismatchHandoff = branchException && task.id === "safe-deposit";
+  const reviewDrawer = isMismatchHandoff && completed.has("drawer-mismatch");
+  const canComplete = !task.decision || Boolean(decisionAnswer && !branchException);
+  const canFlag = ["eod-status", "drawer-mismatch", "tender-totals", "finalize-eod"].includes(task.id);
+  const disposition = unresolved.has(task.id) ? "Unresolved"
+    : skipped.has(task.id) ? "Skipped" : completed.has(task.id) ? "Checked off" : null;
   const till = { resident: tillResident, session: tillSession, preference: getTillPreference(profile.tillPreference) };
   const showTill = till.preference !== "off";
   const behindDialog = showProfile || showResetConfirm || showAskTill;
@@ -302,63 +291,70 @@ function DailyGuide({ day, storageWarning }) {
   useEffect(() => () => tillResident.dispose(), [tillResident]);
   useEffect(() => {
     if (screen === "complete") finishHeading.current?.focus({ preventScroll: true });
-    if (screen === "home" && restoreHomeFocus.current) {
+    if (screen === "home" && (restoreHomeFocus.current || previousScreen.current !== "home")) {
       restoreHomeFocus.current = false;
       homeHeading.current?.focus({ preventScroll: true });
     }
-  }, [screen]);
+    previousScreen.current = screen;
+  }, [screen, route]);
 
   const saveName = (name) => {
     setProfile((current) => ({ ...current, name }));
     setShowProfile(false);
   };
 
-  const go = (nextIndex, { stepIndex, returnTo, activateDecision = false } = {}) => {
-    const safeIndex = Math.max(0, Math.min(nextIndex, guideTasks.length - 1));
-    if (!returnTo && (!completed.has(guideTasks[safeIndex].id) || allDone)) {
-      setProgress((current) => ({
-        ...current,
-        currentIndex: safeIndex,
-        stepIndex: stepIndex ?? (current.currentIndex === safeIndex ? current.stepIndex : undefined),
-      }));
-    }
-    setTaskView({ index: safeIndex, stepIndex, returnTo, activateDecision, key: ++taskViewNumber.current });
-    setCompletion(null);
-    setTillEvent(null);
-    setScreen("task");
-  };
   const reactWithTill = (kind, taskId) => {
     tillEventNumber.current += 1;
     setTillEvent({ kind, taskId, key: `shift-${tillEventNumber.current}` });
   };
-  const startOrResume = () => go(continueIndex, { stepIndex: continueStep });
+  const openExecution = () => {
+    setCompletion(null);
+    setTillEvent(null);
+    navigate({ screen: "task" }, { replace: route.depth > 0 });
+  };
+  const startOrResume = () => {
+    if (allDone) {
+      openHelpTask(continueTask.id);
+      return;
+    }
+    openExecution();
+  };
   const goHome = () => {
     if (screen !== "home") {
       restoreHomeFocus.current = true;
       setHomeNote(null);
     }
     setCompletion(null);
-    setTaskView(null);
-    setScreen("home");
+    setTillEvent(null);
+    returnHome();
   };
   const openAskTill = (event) => {
     askTillTriggerRef.current = event.currentTarget;
     setShowAskTill(true);
   };
   const openHelpTask = (taskId, stepIndex) => {
+    const nextIndex = guideTasks.findIndex(item => item.id === taskId);
+    if (nextIndex < 0) return;
+    askTillTriggerRef.current = null;
     setShowAskTill(false);
-    go(guideTasks.findIndex(item => item.id === taskId), {
-      stepIndex, returnTo: taskView?.returnTo ?? screen, activateDecision: true,
-    });
+    setCompletion(null);
+    setReview(null);
+    navigate({ screen: "reference", index: nextIndex, stepIndex, fromTask: reference ? route.fromTask : screen === "task" },
+      { replace: reference });
   };
-  const resumeFromTill = () => {
+  const backToMyPlace = () => {
     setShowAskTill(false);
-    go(continueIndex, { stepIndex: continueStep });
+    if (reference && route.fromTask) window.history.back();
+    else if (allDone) goHome();
+    else if (screen !== "task" || reference) openExecution();
   };
   const rememberStep = (stepIndex) => {
-    if (taskView?.returnTo) return;
-    setProgress(current => current.currentIndex === index && current.stepIndex !== stepIndex
-      ? { ...current, stepIndex } : current);
+    if (reference) {
+      setReview(current => ({ ...(current?.route === route ? current : {}), route, step: stepIndex }));
+      return;
+    }
+    setProgress(current => current.currentIndex === index && current.stepIndex === stepIndex
+      ? current : { ...current, currentIndex: index, stepIndex });
   };
   const receiveTubeNote = useCallback(() => {
     setHomeNote(tubeNotes[nextTubeNote]);
@@ -366,78 +362,87 @@ function DailyGuide({ day, storageWarning }) {
   }, [nextTubeNote, setNextTubeNote]);
   const clearPendingFile = useCallback(() => setPendingFile(null), []);
   const setMode = (nextMode) => setProgress((current) => ({ ...current, mode: nextMode }));
-  const setDecision = (taskId, answer) => setProgress((current) => {
-    if (current.answers[taskId] === answer) return current;
-    const taskDefinition = guideTasks.find((item) => item.id === taskId);
-    const possibleSkips = new Set([
-      ...(taskDefinition?.decision?.yesSkip || []),
-      ...(taskDefinition?.decision?.noSkip || []),
-    ]);
-    const taskWasDone = (current.completed || []).includes(taskId);
-    const answerSkips = taskWasDone ? (taskDefinition?.decision?.[`${answer}Skip`] || []) : [];
-    const nextCompleted = (current.completed || []).filter((id) => !possibleSkips.has(id));
-    answerSkips.forEach((id) => nextCompleted.push(id));
-    return {
+  const markUnresolved = () => {
+    if (reference) return;
+    setProgress(current => ({
       ...current,
-      completed: [...new Set(nextCompleted)],
-      answers: { ...(current.answers || {}), [taskId]: answer },
-    };
-  });
-
-  const doneAndNext = () => {
-    if (!canComplete) return;
-    const answerSkips = task.decision?.[`${decisionAnswer}Skip`] || [];
-    const nextCompleted = new Set([...completed, task.id, ...answerSkips]);
-    let nextIndex = Math.min(index + 1, guideTasks.length - 1);
-    while (nextIndex < guideTasks.length - 1 && answerSkips.includes(guideTasks[nextIndex].id)) nextIndex += 1;
-    if (completed.has(task.id) && !allDone) {
-      go(nextIndex, { stepIndex: nextIndex === savedIndex ? progress.stepIndex : undefined });
-      return;
-    }
-    const finished = nextCompleted.size === guideTasks.length;
-    setProgress((current) => ({
-      ...current,
-      completed: [...new Set([...current.completed, task.id, ...answerSkips])],
-      currentIndex: finished ? index : nextIndex,
-      stepIndex: undefined,
+      currentIndex: index,
+      completed: current.completed.filter(id => id !== task.id),
+      unresolved: [...new Set([...(current.unresolved ?? []), task.id])],
     }));
-    setTaskView(null);
-    setCompletion(completed.has(task.id) ? null : task);
-    if (!completed.has(task.id)) setPendingFile(task.id);
-    if (finished) reactWithTill("finish", task.id);
-    else if (Math.floor(nextCompleted.size / 5) > Math.floor(completed.size / 5)) {
-      reactWithTill("milestone", guideTasks[nextIndex].id);
-    } else setTillEvent(null);
-    setScreen(finished ? "complete" : "task");
+    setCompletion(null);
   };
 
-  const chooseDecision = (answer) => {
-    setDecision(task.id, answer);
-    const needsAttention = answer === "no" && ["safe-deposit", "lottery-variance"].includes(task.id);
+  const doneAndNext = () => {
+    if (reference || (!canComplete && !isMismatchHandoff)) return;
+    if (reviewDrawer) {
+      openHelpTask("drawer-mismatch");
+      return;
+    }
+    const next = isMismatchHandoff ? progress : checkOffTask(progress, task);
+    const outstanding = guideTasks.flatMap((item, position) =>
+      next.completed.includes(item.id) || next.skipped?.includes(item.id) ? [] : [position]);
+    // A Safe Report mismatch leads to the existing drawer procedure and remains visible on the desk.
+    const safeIndex = guideTasks.findIndex(item => item.id === "safe-deposit");
+    let nextIndex = outstanding.find(position => position > index) ?? outstanding[0];
+    if (isMismatchHandoff) nextIndex = guideTasks.findIndex(item => item.id === "drawer-mismatch");
+    if (task.id === "drawer-mismatch" && unresolved.has("safe-deposit")) nextIndex = safeIndex;
+    const finished = nextIndex === undefined;
+    setProgress({ ...next, currentIndex: nextIndex ?? index, stepIndex: undefined });
+    setCompletion(isMismatchHandoff ? null : task);
+    if (!isMismatchHandoff) setPendingFile(task.id);
+    if (finished) {
+      reactWithTill("finish", task.id);
+      navigate({ screen: "complete" }, { replace: true });
+    } else if (Math.floor(next.completed.length / 5) > Math.floor(completed.size / 5)) {
+      reactWithTill("milestone", guideTasks[nextIndex].id);
+    } else setTillEvent(null);
+  };
+
+  const chooseDecision = (answer, stepIndex) => {
+    if (reference) {
+      setReview(current => ({
+        ...(current?.route === route ? current : {}), route, answer,
+        step: stepIndex ?? (current?.route === route ? current.step : route.stepIndex),
+      }));
+      return;
+    }
+    setProgress(current => {
+      const next = recordAnswer(current, task, answer);
+      return stepIndex === undefined ? next : { ...next, currentIndex: index, stepIndex };
+    });
+    const needsAttention = answer === task.decision?.exceptionOn;
     if (needsAttention && decisionAnswer !== answer && till.preference === "full") reactWithTill("concern", task.id);
     else if (decisionAnswer !== answer) setTillEvent(null);
   };
 
   const goBack = () => {
-    if (taskView?.returnTo === "home") {
-      goHome();
+    if (reference) {
+      if (route.fromTask) restoreHomeFocus.current = false;
+      else restoreHomeFocus.current = true;
+      window.history.back();
       return;
     }
-    if (taskView?.returnTo === "task") {
-      go(savedIndex, { stepIndex: progress.stepIndex });
-      return;
-    }
-    let previousIndex = Math.max(0, index - 1);
-    while (previousIndex > 0 && skippedTaskIds.has(guideTasks[previousIndex].id)) previousIndex -= 1;
-    go(previousIndex);
+    const previous = guideTasks.slice(0, index).findLast(item => !skipped.has(item.id));
+    if (previous) openHelpTask(previous.id);
+    else goHome();
+  };
+
+  const resumeUnresolved = (taskId) => {
+    const nextIndex = guideTasks.findIndex(item => item.id === taskId);
+    if (!unresolved.has(taskId) || nextIndex < 0) return;
+    setProgress(current => current.currentIndex === nextIndex ? current : { ...current, currentIndex: nextIndex, stepIndex: undefined });
+    openExecution();
   };
 
   const reset = () => {
-    setProgress((current) => ({ ...current, ...emptyProgress, mode: current.mode, stepIndex: undefined }));
-    setTaskView(null);
+    setProgress((current) => ({
+      ...current, ...emptyProgress, mode: current.mode, stepIndex: undefined, skipped: undefined, unresolved: undefined,
+    }));
     setPendingFile(null);
     setShowResetConfirm(false);
-    setScreen("home");
+    goHome();
+    if (screen === "home") requestAnimationFrame(() => homeHeading.current?.focus({ preventScroll: true }));
   };
 
   const requestReset = (event) => {
@@ -463,10 +468,19 @@ function DailyGuide({ day, storageWarning }) {
     </div>
   );
 
+  const offlineNotice = offlineStatus && (
+    <div className="offline-status" role="status">
+      {offlineStatus === "ready" ? "Offline guide ready" : offlineStatus === "preparing" ? "Preparing offline guide…" : (
+        <>Offline setup couldn’t finish. <button type="button" onClick={retryOffline}>Retry offline setup</button></>
+      )}
+    </div>
+  );
+
   if (!displayName && isMobileInstallTarget() && !isStandalone && !installGateSkipped) {
     return (
       <main className="name-gate scene-surface">
         {storageAlert}
+        {offlineNotice}
         <InstallCard canInstall={canInstall} install={install} onContinue={continueInBrowser} till={till} />
       </main>
     );
@@ -476,6 +490,7 @@ function DailyGuide({ day, storageWarning }) {
     return (
       <main className="name-gate scene-surface">
         {storageAlert}
+        {offlineNotice}
         <NameCard onSave={saveName} till={till} />
       </main>
     );
@@ -509,11 +524,12 @@ function DailyGuide({ day, storageWarning }) {
           </div>
         </header>
         {storageAlert}
+        {(screen === "home" || offlineStatus === "failed") && offlineNotice}
       </div>
 
       <main className="content">
         <div className="visually-hidden" role="status">
-          {completion && screen === "task" ? `${completion.title} complete.` : ""}
+          {completion && screen === "task" ? `${completion.title} checked off in the guide.` : ""}
         </div>
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
@@ -521,31 +537,37 @@ function DailyGuide({ day, storageWarning }) {
             filing={pendingFile === desk.lastCheckedOff?.id ? desk.lastCheckedOff : null} onFilingShown={clearPendingFile}
             onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote} onClearTubeNote={() => setHomeNote(null)}
             reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
-            queue={nextInQueue && (
+            queue={(nextInQueue || unresolved.size > 0) && (
               <section className="command-queue" aria-label="Opening guide queue">
                 <div className="command-queue__label"><h2>Opening guide</h2><span>{queue.length} remaining</span></div>
-                <button type="button" onClick={() => openHelpTask(nextInQueue.id)}>
+                {nextInQueue && <button type="button" onClick={() => openHelpTask(nextInQueue.id)}>
                   <span><small>Up next</small> <strong>{nextInQueue.title}</strong></span><span aria-hidden="true">›</span>
-                </button>
+                </button>}
+                {guideTasks.filter(item => unresolved.has(item.id) && item !== continueTask).map(item => (
+                  <button type="button" key={item.id} onClick={() => resumeUnresolved(item.id)}>
+                    <span><small>Resume unresolved task</small> <strong>{item.title}</strong></span><span aria-hidden="true">›</span>
+                  </button>
+                ))}
               </section>
             )}
             progress={(
               <div className="shift-progress" role="progressbar" aria-label="Opening shift progress" data-complete={allDone || undefined}
-                aria-valuenow={completedCount} aria-valuemax={guideTasks.length}
-                aria-valuetext={`${completedCount} of ${guideTasks.length} tasks complete`}>
+                aria-valuenow={covered} aria-valuemax={guideTasks.length}
+                aria-valuetext={progressSummary}>
                 <span>Shift progress</span>
                 <div className="shift-progress__track" aria-hidden="true"><i style={{ "--progress": percent / 100 }} /></div>
                 <span className="shift-progress__percent" aria-hidden="true">{percent}%</span>
-                <strong className="progress-status">{completedCount}/{guideTasks.length}</strong>
+                <strong className="progress-status">{covered}/{guideTasks.length}</strong>
               </div>
             )}
+            progressDetail={progressSummary}
             taskCard={(
               <button type="button" className="start atrium-start" onClick={startOrResume} data-resume={Boolean(resumeAction) || undefined}>
                 <span className="signature-emblem-slot atrium-start__emblem">
                   <OperationalEmblem kind={continueTask.decision?.modal?.emblem ?? "clipboard"} />
                 </span>
                 <span className="atrium-start__copy">
-                  <small><span className="visually-hidden">Open task · </span>{allDone ? "Review task" : resumeAction ? `Resume step ${continueStep + 1} of ${continueTask.steps.length}` : "Next action"}</small>
+                  <small><span className="visually-hidden">Open task · </span>{allDone ? "Review task" : unresolved.has(continueTask.id) ? "Resume unresolved task" : resumeAction ? `Resume step ${continueStep + 1} of ${continueTask.steps.length}` : "Next action"}</small>
                   <strong>{continueTask.title.replace(/^Start with (?:the )?/i, "")}</strong>
                   {resumeAction && <span className="atrium-start__bookmark">{resumeAction}</span>}
                 </span>
@@ -556,19 +578,22 @@ function DailyGuide({ day, storageWarning }) {
               <h1 ref={homeHeading} tabIndex={-1}>
                 {allDone ? "Morning guide complete." : <>{"Good morning, "}<em>{displayName}.</em></>}
               </h1>
-              <small>{allDone ? "Opening shift signed off" : "Your shift at Store 2593"}</small>
+              <small>{allDone ? "Checked off on this device" : "Your shift at Store 2593"}</small>
               {!showTill && <p>{allDone ? closing : completedCount ? "Pick up where you left off." : wisdom}</p>}
             </div>
           </HomeAtrium>
         )}
 
         {screen === "task" && (
-          <TaskFocus key={taskView?.key ?? "guide"} task={task} index={index} total={guideTasks.length} done={completed.has(task.id)} mode={mode}
+          <TaskFocus key={reference ? `reference-${index}-${route.stepIndex}` : `active-${index}`}
+            task={task} index={index} total={guideTasks.length} disposition={disposition} mode={mode}
             decisionAnswer={decisionAnswer} canComplete={canComplete} onDecisionChange={chooseDecision}
-            onDoneNext={doneAndNext} onBack={index > 0 || taskView?.returnTo ? goBack : undefined} till={till} tillPaused={behindDialog}
+            onDoneNext={doneAndNext} onBack={goBack} till={till} tillPaused={behindDialog}
+            onBackToPlace={reference ? backToMyPlace : undefined} reference={reference}
+            canFlag={canFlag} isMismatchHandoff={isMismatchHandoff} reviewDrawer={reviewDrawer} onFlag={markUnresolved}
             tillCue={tillEvent?.taskId === task.id ? tillEvent : null}
-            targetStep={taskView?.index === index ? taskView.stepIndex : undefined}
-            activateDecision={taskView?.activateDecision} onStepViewed={rememberStep} onAskTill={openAskTill} completion={completion} />
+            targetStep={reference ? route.stepIndex : continueStep}
+            activateDecision={reference} onStepViewed={rememberStep} onAskTill={openAskTill} completion={completion} />
         )}
 
         {screen === "complete" && (
@@ -577,7 +602,7 @@ function DailyGuide({ day, storageWarning }) {
               <div className="finish__copy">
                 <div className="finish__stamp">
                   <span className="signature-emblem-slot"><OperationalEmblem kind="seal" /></span>
-                  <div><small>Shift signed off</small><strong>{guideTasks.length} of {guideTasks.length} tasks complete</strong></div>
+                  <div><small>Guide complete</small><strong>{progressSummary}</strong></div>
                 </div>
                 <h1 ref={finishHeading} tabIndex={-1}>{displayName}, you survived the paperwork.</h1>
                 <div className="finish__resolution">
@@ -597,11 +622,11 @@ function DailyGuide({ day, storageWarning }) {
       </main>
 
       {showAskTill && (
-        <AskTill mode={mode} task={helpTask} answer={answers[helpTask.id]}
+        <AskTill mode={mode} task={helpTask} answer={screen === "task" ? decisionAnswer : answers[helpTask.id]}
           stepIndex={screen === "task" ? taskStep : continueStep}
           resumeTask={continueTask} resumeStep={continueStep} allDone={allDone} showTill={showTill}
           returnFocus={askTillTriggerRef} onClose={() => setShowAskTill(false)}
-          onResume={resumeFromTill} onOpenTask={openHelpTask} />
+          onResume={backToMyPlace} onOpenTask={openHelpTask} />
       )}
 
       {showProfile && (
