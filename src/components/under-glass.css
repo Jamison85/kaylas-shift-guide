@@ -34,7 +34,7 @@
 .home--cutaway .start.atrium-start { min-height: 70px; }
 
 .home--cutaway .atrium-window {
-  height: min(clamp(227px, calc(100dvh - 341px), 532px), 122vw);
+  height: min(clamp(227px, calc(100dvh - 385px), 532px), 122vw);
   margin-top: -5px;
   border-radius: 10px 10px 7px 7px;
   background: #251425;
@@ -50,6 +50,7 @@
 .home--cutaway .atrium-skip { right: 9px; bottom: 43px; }
 .home--cutaway .atrium-transmission { margin-bottom: 98px; }
 .home--cutaway .atrium-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   position: relative;
   padding: 6px 7px 7px;
   border: 1px solid #815366;
@@ -112,14 +113,26 @@
   overflow: hidden;
   isolation: isolate;
   container-type: size;
+  background: radial-gradient(ellipse at 50% 40%, #452b3a 0, #221522 69%, #180f1c 100%);
   pointer-events: none;
 }
 
-.inside-phone__art[data-fallback] {
+.inside-phone__art:not([data-loaded]) {
   background: linear-gradient(#21162666, #211626), url("../till/art/till-workspace.webp") 48% 53% / cover no-repeat, #211626;
 }
-.inside-phone__art, .inside-phone__plate { position: absolute; inset: 0; width: 100%; height: 100%; }
-.inside-phone__plate { display: block; object-fit: fill; }
+.inside-phone__art:not([data-loaded]) > :not(.inside-phone__plate) { visibility: hidden; }
+/* Room marks are registered to the 1000 × 1250 plate, including in station crops. */
+.inside-phone__art {
+  --plate-height: min(100cqh, 125cqw);
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: calc(var(--plate-height) * .8);
+  height: var(--plate-height);
+  translate: -50% -50%;
+  container-type: size;
+}
+.inside-phone[data-camera] .inside-phone__art { --plate-height: min(145cqh, 125cqw); }
+.inside-phone__plate { display: block; width: 100%; height: 100%; object-fit: contain; }
 .inside-phone__till {
   position: absolute;
   top: 43.3%;
@@ -165,7 +178,7 @@
 .inside-phone[data-camera="desk"] .inside-phone__lamp--desk,
 .inside-phone[data-camera="dispatch"] .inside-phone__lamp--dispatch,
 .inside-phone[data-camera="records"] .inside-phone__lamp--records,
-.inside-phone[data-activity="decision"] .inside-phone__lamp--desk,
+.inside-phone:is([data-activity="decision"], [data-activity="attention"]) .inside-phone__lamp--desk,
 .inside-phone:is([data-activity="dispatch"], [data-activity="sending"], [data-activity="received"]) .inside-phone__lamp--dispatch,
 .inside-phone[data-activity="filed"] .inside-phone__lamp--records { opacity: .84; }
 .inside-phone[data-activity="filed"] .inside-phone__lamp--engine { opacity: .65; }
@@ -201,7 +214,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .home--cutaway[data-arrival] .inside-phone[data-animate] { animation: reveal-handset 435ms var(--ease-out) both; }
   .inside-phone[data-camera][data-animate] .inside-phone__art { transition: transform 320ms var(--ease-out), transform-origin 320ms var(--ease-out); }
-  .inside-phone[data-animate]:is([data-activity="dispatch"], [data-activity="sending"]) .inside-phone__capsule {
+  .inside-phone[data-animate][data-activity="sending"] .inside-phone__capsule {
     animation: send-through-handset 800ms var(--ease-out) both;
   }
   .inside-phone[data-animate][data-activity="filed"] .inside-phone__file { animation: file-through-handset 1050ms var(--ease-out) both; }
@@ -209,11 +222,11 @@
 
 @keyframes reveal-handset { from { opacity: .25; transform: translateY(-10px) scale(1.045); } }
 @keyframes send-through-handset {
-  0% { opacity: 0; transform: translate(52cqw, 8cqh); }
+  0% { opacity: 0; transform: translate(63cqw, 10cqh); }
   14% { opacity: 1; }
-  37% { transform: translate(53cqw, 18cqh) rotate(-22deg); }
-  61% { opacity: 1; transform: translate(60cqw, 35cqh) rotate(-3deg); }
-  100% { opacity: 0; transform: translate(65cqw, 51cqh); }
+  37% { transform: translate(63cqw, 28cqh) rotate(-22deg); }
+  61% { opacity: 1; transform: translate(65cqw, 44cqh) rotate(-3deg); }
+  100% { opacity: 0; transform: translate(69cqw, 55cqh); }
 }
 @keyframes file-through-handset {
   0% { opacity: 0; transform: translate(36cqw, 61cqh) rotate(-14deg); }
@@ -283,9 +296,13 @@
 
 @media (max-height: 660px) {
   .home--cutaway .atrium-work { padding-block: 8px; }
-  .home--cutaway .atrium-window { height: clamp(218px, calc(100dvh - 365px), 301px); }
+  .home--cutaway .atrium-window { height: clamp(218px, calc(100dvh - 388px), 301px); }
 }
 
 @media (max-height: 470px) and (orientation: landscape) {
   .desk-window__scene { height: 151px; }
 }
+
+.atrium-work > .atrium-key { width: 100%; }
+.atrium-work > .atrium-key .atrium-key__face { min-height: 42px; }
+.device-status__activity[data-activity="attention"] { color: #ffe0a7; }

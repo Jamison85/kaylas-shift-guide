@@ -136,3 +136,21 @@
 @media (hover: hover) {
   .ask-till__results button:hover, .ask-till__menu button:not(.ask-till__resume):hover { background: #f3e9ee; }
 }
+
+.ask-till__intro { color: var(--ink-soft); font-size: .86rem; line-height: 1.45; }
+.ask-till__diagnostic { display: grid; gap: 7px; padding-block: 6px; }
+.ask-till__diagnostic h4 { margin: 0; font-size: .87rem; }
+.ask-till__choices, .ask-till__fallback { display: flex; flex-wrap: wrap; gap: 5px; }
+.ask-till__choices button[aria-pressed="true"] { background: var(--paper-deep); border-color: #8a6688; }
+.ask-till__results .ask-till__source {
+  color: var(--accent-ink);
+  font-size: .71rem;
+  font-weight: 730;
+}
+.ask-till__results li { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.ask-till__results :is(.ask-till__source, .ask-till__excerpt) { padding-inline: 6px; }
+.ask-till__results button { gap: 3px 8px; padding: 5px 6px; border-bottom: 0; }
+.ask-till__results strong { grid-column: 1; }
+.ask-till__results span { grid-area: 1 / 2; }
+.ask-till__excerpt { color: var(--ink-soft); font-size: .83rem; line-height: 1.43; }
+.ask-till__results .ask-till__result-detail { margin-top: 7px; color: var(--accent-ink); background: #f1e7eb; }

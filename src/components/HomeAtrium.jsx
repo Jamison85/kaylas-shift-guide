@@ -68,7 +68,8 @@ function AtriumKey({ engaged, buttonRef, children, ...props }) {
   );
 }
 
-export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpen, reply, tubeNote, desk, onResume,
+export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpen, tubeNote, desk, onResume,
+  dispatchHistory, onDeskHelp, onOpenReference,
   onAskTill, onReceiveTubeNote, onClearTubeNote, filing, onFilingShown, taskCard, progress, progressDetail, queue, children }) {
   const [phase, setPhase] = useState(() => animate && welcome && !paused && canPlayWelcome() ? "loading" : "still");
   const [clip, setClip] = useState("welcome");
@@ -76,6 +77,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
   const [waiting, setWaiting] = useState(false);
   const [animateArrival, setAnimateArrival] = useState(false);
   const [viewDesk, setViewDesk] = useState(false);
+  const [deskVisits, setDeskVisits] = useState(0);
   const videoRef = useRef(null);
   const deskTrigger = useRef(null);
   const tubeTrigger = useRef(null);
@@ -164,7 +166,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
   const line = helpOpen ? "dispatch" : busy ? "sending" : tubeNote ? "received" : "ready";
   const hallVisible = clip === "welcome" && active;
   const activity = line !== "ready" ? line
-    : filing ? "filed" : desk.decisionWaiting ? "decision" : desk.finished ? "closed" : "ready";
+    : filing ? "filed" : desk.decisionWaiting ? "decision" : desk.needsAttention ? "attention" : desk.finished ? "closed" : "ready";
 
   useEffect(() => {
     if (!filing || line !== "ready" || hallVisible || !showTill) return;
@@ -178,6 +180,13 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
       {progress}
       <p className="guide-progress-detail">{progressDetail}</p>
       {taskCard}
+      <AtriumKey onClick={onAskTill} engaged={helpOpen} aria-haspopup="dialog" aria-expanded={helpOpen}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+          <path d="M8 9h8m-8 4h5" />
+        </svg>
+        Ask Till
+      </AtriumKey>
     </div>
   );
 
@@ -258,14 +267,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
       {!showTill && work}
       {showTill && (
         <div className="atrium-controls" role="group" aria-label="Till controls" data-line={line}>
-          <AtriumKey onClick={onAskTill} engaged={helpOpen} aria-haspopup="dialog" aria-expanded={helpOpen}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-              <path d="M8 9h8m-8 4h5" />
-            </svg>
-            Ask Till
-          </AtriumKey>
-          <AtriumKey buttonRef={deskTrigger} onClick={() => setViewDesk(true)} aria-haspopup="dialog" aria-expanded={viewDesk}>
+          <AtriumKey buttonRef={deskTrigger} onClick={() => { setDeskVisits(count => count + 1); setViewDesk(true); }} aria-haspopup="dialog" aria-expanded={viewDesk}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 19h16M6 19v-5a6 6 0 0 1 12 0v5M3 8h3m12 0h3M12 3v3M5.6 4.6l2 2m10.8-2-2 2" />
             </svg>
@@ -281,9 +283,11 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
         </div>
       )}
       {queue}
-      {viewDesk && showTill && <DeskWindow desk={desk} light={light} activity={activity} animate={animate} reply={reply}
-        tubeNote={tubeNote} returnFocus={deskTrigger}
-        onClose={() => setViewDesk(false)} onResume={() => { setViewDesk(false); onResume(); }} />}
+      {viewDesk && showTill && <DeskWindow desk={desk} light={light} activity={activity} animate={animate}
+        variation={deskVisits - 1} history={dispatchHistory} returnFocus={deskTrigger}
+        onClose={() => setViewDesk(false)} onResume={() => { setViewDesk(false); onResume(); }}
+        onAsk={() => { setViewDesk(false); onDeskHelp(deskTrigger.current, "trouble"); }}
+        onReview={id => { setViewDesk(false); onOpenReference(id); }} />}
     </section>
   );
 }

@@ -10,12 +10,13 @@ export const stations = [
 
 export function InsidePhone({ activity = "ready", light, animate, station }) {
   const [plateMissing, setPlateMissing] = useState(false);
+  const [plateLoaded, setPlateLoaded] = useState(false);
   const [tillMissing, setTillMissing] = useState(false);
   return (
     <div className="inside-phone" data-activity={activity} data-light={light}
       data-camera={station} data-animate={animate || undefined} aria-hidden="true">
-      <div className="inside-phone__art" data-fallback={plateMissing || undefined}>
-        {!plateMissing && <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" onError={() => setPlateMissing(true)} />}
+      <div className="inside-phone__art" data-fallback={plateMissing || undefined} data-loaded={plateLoaded || undefined}>
+        {!plateMissing && <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" onLoad={() => setPlateLoaded(true)} onError={() => setPlateMissing(true)} />}
         {!tillMissing && !plateMissing && <img className="inside-phone__till" src={till} alt="" width="240" height="650" decoding="async" onError={() => setTillMissing(true)} />}
         <i className="inside-phone__lamp inside-phone__lamp--desk" />
         <i className="inside-phone__lamp inside-phone__lamp--dispatch" />
@@ -31,6 +32,7 @@ export function InsidePhone({ activity = "ready", light, animate, station }) {
 const activityLabels = {
   ready: "Workstation ready",
   decision: "Decision on the desk",
+  attention: "Guide check unresolved",
   dispatch: "Ask Till line open",
   sending: "Tube in transit",
   received: "Tube note delivered",

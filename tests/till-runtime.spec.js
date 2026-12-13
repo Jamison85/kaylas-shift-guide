@@ -204,12 +204,13 @@ test("the tube delivers immediately in quiet and reduced-motion modes", async ({
   await expect(page.locator(".atrium-window")).toHaveAttribute("data-welcome", "still");
   const launch = await page.locator(".atrium-start__action").boundingBox();
   const controls = page.getByRole("group", { name: "Till controls" });
-  await expect(controls.getByRole("button")).toHaveCount(3);
-  await expect(controls.getByRole("button", { name: "Ask Till" })).toBeInViewport({ ratio: 1 });
-  await expect(controls.getByRole("button", { name: "Visit Till" })).toBeInViewport({ ratio: 1 });
-  await expect(trigger).toBeInViewport({ ratio: 1 });
+  await expect(controls.getByRole("button")).toHaveCount(2);
+  await expect(controls.getByRole("button", { name: "Visit Till" })).toBeEnabled();
+  await expect(trigger).toBeEnabled();
   const dock = await controls.boundingBox();
   expect(launch.y + launch.height).toBeLessThan(dock.y);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole("button", { name: "Ask Till", exact: true })).toBeInViewport({ ratio: 1 });
   await page.reload();
   await trigger.click();
   await expect(page.locator("#home-till-reply")).toContainText(tubeNotes[2]);

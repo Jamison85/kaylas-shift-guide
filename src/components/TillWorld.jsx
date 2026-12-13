@@ -1,6 +1,8 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Modal from "./Modal";
 import { InsidePhone, stations } from "./UnderGlassScene";
+import { tubeNotes } from "../till/scenery";
+import { workstationReply } from "../till/world";
 import "./till-world.css";
 
 export function WorldSignal({ signal = "ready" }) {
@@ -38,67 +40,141 @@ function RecordCount({ desk }) {
   );
 }
 
-export function DeskWindow({ desk, light, activity, animate, reply, tubeNote, returnFocus, onClose, onResume }) {
-  const titleId = useId();
+function Workstation({ desk, variation, onResume }) {
+  return (
+    <>
+      <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
+        <div className="desk-file__index">
+          <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
+          <span>{desk.finished ? "Closed" : desk.step ? `Step ${desk.stepIndex + 1} of ${desk.task.steps.length}` : "Queued"}</span>
+        </div>
+        <h3>{desk.finished ? "Morning guide complete" : desk.task.title}</h3>
+        {desk.step && <p>{desk.step}</p>}
+        {desk.needsAttention && <p className="desk-file__flag">Unresolved in the guide</p>}
+        {!desk.finished && <button type="button" className="desk-file__open" onClick={onResume}>
+          {desk.step ? "Resume this step" : "Open in guide"} <span aria-hidden="true">→</span>
+        </button>}
+      </section>
+      <RecordCount desk={desk} />
+      <p className="desk-window__line"><b>Till</b> {workstationReply(desk, variation)}</p>
+      <details className="desk-drawer">
+        <summary>Desk drawer</summary>
+        <p>{desk.department.drawerNote}</p>
+      </details>
+    </>
+  );
+}
+
+const noteTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
+function Dispatch({ desk, history, onAsk, onResume }) {
+  return (
+    <>
+      <section className="desk-dispatch" aria-label="Dispatch terminal">
+        <DispatchLabel signal={desk.decisionWaiting ? "attention" : "dispatch"}>Guide line</DispatchLabel>
+        {desk.decisionWaiting && <>
+          <p>Decision waiting in {desk.task.title}.</p>
+          <button type="button" className="desk-control" onClick={onResume}>Resume decision step <span aria-hidden="true">→</span></button>
+        </>}
+        <button type="button" className="desk-control" onClick={onAsk}>Ask Till about this guide <span aria-hidden="true">→</span></button>
+        {desk.decisions.length > 0 && (
+          <details className="desk-drawer">
+            <summary>Saved guide answers</summary>
+            <ul className="desk-decision-list">
+              {desk.decisions.map(entry => <li key={entry.title}>
+                <span>{entry.title}</span><b>{entry.answer === "yes" ? "Yes" : "No"}{entry.exception && " · Unresolved"}</b>
+              </li>)}
+            </ul>
+          </details>
+        )}
+      </section>
+      <section className="desk-messages" aria-label="Recent tube notes">
+        <h3><WorldSignal signal={history.length ? "received" : "ready"} /> Tube notes today</h3>
+        {history.length ? (
+          <ul>
+            {history.map(({ noteIndex, receivedAt }, position) => (
+              <li key={`${receivedAt}-${position}`}>
+                <time dateTime={new Date(receivedAt).toISOString()}>{noteTime.format(receivedAt)}</time>
+                <p>{tubeNotes[noteIndex]}</p>
+              </li>
+            ))}
+          </ul>
+        ) : <p>Tube line idle. Delivered notes will appear here.</p>}
+      </section>
+    </>
+  );
+}
+
+function Records({ desk, onReview }) {
+  return (
+    <section aria-label="Filing cabinet" className="desk-cabinet">
+      <RecordCount desk={desk} />
+      <div className="desk-totals" role="group" aria-label="Guide outcomes">
+        <span><b>{desk.checkedOff}</b> Checked off</span>
+        <span><b>{desk.skippedTasks.length}</b> Skipped</span>
+        <span data-attention={desk.unresolvedTasks.length > 0 || undefined}><b>{desk.unresolvedTasks.length}</b> Unresolved</span>
+      </div>
+      {desk.unresolvedTasks.length > 0 && <>
+        <h3>Needs follow-up</h3>
+        <ul className="desk-filing-list" aria-label="Unresolved guide checks">
+          {desk.unresolvedTasks.map(task => <li key={task.id}>
+            <button type="button" className="desk-record-link" onClick={() => onReview(task.id)}>{task.title} <span aria-hidden="true">→</span></button>
+          </li>)}
+        </ul>
+      </>}
+      {desk.skippedTasks.length > 0 && <>
+        <h3>Skipped by a guide decision</h3>
+        <ul className="desk-filing-list desk-filing-list--skipped" aria-label="Skipped guide tasks">
+          {desk.skippedTasks.map(task => <li key={task.id}>{task.title}</li>)}
+        </ul>
+      </>}
+      {desk.recentFiles.length > 0 ? <>
+        <h3>Recent check-offs</h3>
+        <ul className="desk-filing-list" aria-label="Recent guide check-offs">
+          {desk.recentFiles.map(task => <li key={task.id}>{task.title}</li>)}
+        </ul>
+      </> : <p className="desk-window__line">No guide check-offs yet.</p>}
+    </section>
+  );
+}
+
+export function DeskWindow({ desk, light, activity, animate, variation, history, returnFocus, onClose, onResume, onAsk, onReview }) {
   const zoneId = useId();
+  const scroller = useRef(null);
   const [station, setStation] = useState("desk");
+  const activeStation = stations.find(item => item.id === station);
+  const stationSignal = station === "dispatch" ? "dispatch" : station === "records" ? "filed" : desk.state;
+  const stationStatus = station === "dispatch" ? "Pneumatic dispatch" : station === "records" ? "Guide filing cabinet" : desk.status;
 
   return (
-    <Modal className="desk-window" labelledBy={titleId} returnFocus={returnFocus} onClose={onClose}>
+    <Modal className="desk-window" label="Till’s desk" returnFocus={returnFocus} onClose={onClose}>
       {dismiss => (
-        <article className="desk-window__body" data-light={light} data-desk-state={desk.state}>
+        <article className="desk-window__body" data-light={light} data-desk-state={desk.state} data-station={station}>
           <header className="desk-window__header">
-            <DispatchLabel signal={desk.state}>{desk.status}</DispatchLabel>
-            <h2 id={titleId}>Till’s desk</h2>
+            <DispatchLabel signal={stationSignal}>{stationStatus}</DispatchLabel>
+            <h2 aria-live="polite">{activeStation.label}</h2>
             <button type="button" aria-label="Close Till’s desk" className="desk-window__close" onClick={dismiss} autoFocus>×</button>
           </header>
-          <div className="desk-window__scene" data-animate={animate || undefined}>
-            <InsidePhone activity={activity} light={light} animate={animate} station={station} />
-          </div>
           <nav className="desk-stations" aria-label="Inside the phone stations">
             {stations.map(({ id, label }) => (
-              <button key={id} type="button" aria-pressed={id === station} aria-controls={zoneId} onClick={() => setStation(id)}>
-                <WorldSignal signal={id === station ? "received" : "ready"} />{label}
+              <button key={id} type="button" aria-pressed={id === station} aria-controls={zoneId} onClick={() => {
+                setStation(id);
+                scroller.current.scrollTop = 0;
+              }}>
+                <WorldSignal signal={id === station ? "received" : "ready"} /><span>{label}</span>
               </button>
             ))}
           </nav>
-          <div className="desk-window__ledger" id={zoneId}>
-            {station === "desk" && <>
-              <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
-                <div className="desk-file__index">
-                  <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
-                  <span>{desk.finished ? "Closed" : desk.step ? "Bookmarked" : "Queued"}</span>
-                </div>
-                <h3>{desk.finished ? "Morning guide complete" : desk.task.title}</h3>
-                {desk.step && <p>{desk.step}</p>}
-                {!desk.finished && <button type="button" className="desk-file__open" onClick={() => dismiss(onResume)}>
-                  {desk.step ? "Resume this step" : "Open in guide"} <span aria-hidden="true">→</span>
-                </button>}
-              </section>
-              <RecordCount desk={desk} />
-              <p className="desk-window__line"><b>Till</b> {reply}</p>
-              <details className="desk-drawer">
-                <summary>Desk drawer</summary>
-                <p>{desk.department.drawerNote}</p>
-              </details>
-            </>}
-            {station === "dispatch" && (
-              <section className="desk-dispatch" aria-label="Dispatch terminal">
-                <DispatchLabel signal={tubeNote ? "received" : "ready"}>{tubeNote ? "Last tube note" : "Tube line idle"}</DispatchLabel>
-                {tubeNote && <p>{tubeNote}</p>}
-                {desk.decisionWaiting && <p>Decision waiting in {desk.task.title}.</p>}
-              </section>
-            )}
-            {station === "records" && (
-              <section aria-label="Filing cabinet">
-                <RecordCount desk={desk} />
-                {desk.recentFiles.length > 0 ? (
-                  <ul className="desk-filing-list" aria-label="Recent guide check-offs">
-                    {desk.recentFiles.map(task => <li key={task.id}>{task.title}</li>)}
-                  </ul>
-                ) : <p className="desk-window__line">No guide check-offs yet.</p>}
-              </section>
-            )}
+          <div className="desk-window__scroller" id={zoneId} ref={scroller}>
+            <div className="desk-window__scene" data-animate={animate || undefined}>
+              <InsidePhone activity={activity} light={light} animate={animate} station={station} />
+            </div>
+            <div className="desk-window__ledger">
+              {station === "desk" && <Workstation desk={desk} variation={variation} onResume={() => dismiss(onResume)} />}
+              {station === "dispatch" && <Dispatch desk={desk} history={history}
+                onAsk={() => dismiss(onAsk)} onResume={() => dismiss(onResume)} />}
+              {station === "records" && <Records desk={desk} onReview={id => dismiss(() => onReview(id))} />}
+            </div>
           </div>
         </article>
       )}

@@ -6,6 +6,7 @@ import TaskFocus from "./components/TaskFocus";
 import AskTill from "./components/AskTill";
 import { ConfirmInteraction, OperationalEmblem } from "./components/SignatureInteraction";
 import { closingLines, guideTasks, wisdomLines } from "./data/guide";
+import { emptyDispatchHistory, normalizeDispatchHistory } from "./data/dispatch-history";
 import { checkOffTask, normalizeProgress, recordAnswer } from "./data/guide-progress";
 import { useGuideHistory } from "./hooks/useGuideHistory";
 import { stepText } from "./data/till-help";
@@ -218,7 +219,8 @@ function DailyGuide({ day, storageWarning }) {
   const [progress, setProgress] = useLocalStorage(`before-rush-${day}`, fallback, normalizeProgress);
   const { route, navigate, goHome: returnHome } = useGuideHistory(day);
   const [review, setReview] = useState(null);
-  const [showAskTill, setShowAskTill] = useState(false);
+  const [askPanel, setAskPanel] = useState(null);
+  const showAskTill = askPanel !== null;
   const [showProfile, setShowProfile] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [installGateSkipped, setInstallGateSkipped] = useState(() => installGateAlreadySkipped());
@@ -230,6 +232,9 @@ function DailyGuide({ day, storageWarning }) {
   const [pendingFile, setPendingFile] = useState(null);
   const [homeNote, setHomeNote] = useState(null);
   const [nextTubeNote, setNextTubeNote] = useLocalStorage(TUBE_NOTE_KEY, 0, normalizeTubeNoteIndex);
+  const [dispatchHistory, setDispatchHistory] = useLocalStorage(
+    `before-rush-dispatch-${day}`, emptyDispatchHistory, normalizeDispatchHistory,
+  );
   const tillEventNumber = useRef(0);
   const profileTriggerRef = useRef(null);
   const resetTriggerRef = useRef(null);
@@ -269,9 +274,19 @@ function DailyGuide({ day, storageWarning }) {
   const queue = guideTasks.filter(item => !isCovered(item.id));
   const nextInQueue = queue.find(item => item !== continueTask && !unresolved.has(item.id));
   const recentFiles = progress.completed.slice(-4).reverse().map(id => guideTasks.find(item => item.id === id));
+  const decisionStep = continueTask.steps.findIndex(step => step.decisionAction === "open");
+  const waitingAtStep = continueTask.decision && continueStep !== undefined
+    && continueStep === (decisionStep >= 0 ? decisionStep : continueTask.steps.length - 1);
   const desk = workstationForGuide({
-    task: continueTask, step: resumeAction, checkedOff: completedCount, recentFiles, finished: allDone,
-    decisionWaiting: !answers[continueTask.id] && continueTask.steps[continueStep]?.decisionAction === "open",
+    task: continueTask, step: resumeAction, stepIndex: continueStep, checkedOff: completedCount, recentFiles,
+    skippedTasks: guideTasks.filter(item => skipped.has(item.id)),
+    unresolvedTasks: guideTasks.filter(item => unresolved.has(item.id)),
+    decisions: Object.entries(answers).flatMap(([id, answer]) => {
+      const entry = guideTasks.find(item => item.id === id);
+      return entry?.decision ? [{ title: entry.title, answer, exception: unresolved.has(id) }] : [];
+    }).reverse().slice(0, 4),
+    finished: allDone, decisionWaiting: waitingAtStep && !answers[continueTask.id],
+    filing: pendingFile === recentFiles[0]?.id,
   });
   const helpTask = screen === "task" ? task : continueTask;
   const taskStep = reference ? (review?.route === route ? review.step : route.stepIndex) : continueStep;
@@ -328,22 +343,23 @@ function DailyGuide({ day, storageWarning }) {
     setTillEvent(null);
     returnHome();
   };
-  const openAskTill = (event) => {
-    askTillTriggerRef.current = event.currentTarget;
-    setShowAskTill(true);
+  const openDeskHelp = (trigger, panel) => {
+    askTillTriggerRef.current = trigger;
+    setAskPanel(panel);
   };
+  const openAskTill = event => openDeskHelp(event.currentTarget, "menu");
   const openHelpTask = (taskId, stepIndex) => {
     const nextIndex = guideTasks.findIndex(item => item.id === taskId);
     if (nextIndex < 0) return;
     askTillTriggerRef.current = null;
-    setShowAskTill(false);
+    setAskPanel(null);
     setCompletion(null);
     setReview(null);
     navigate({ screen: "reference", index: nextIndex, stepIndex, fromTask: reference ? route.fromTask : screen === "task" },
       { replace: reference });
   };
   const backToMyPlace = () => {
-    setShowAskTill(false);
+    setAskPanel(null);
     if (reference && route.fromTask) window.history.back();
     else if (allDone) goHome();
     else if (screen !== "task" || reference) openExecution();
@@ -358,8 +374,10 @@ function DailyGuide({ day, storageWarning }) {
   };
   const receiveTubeNote = useCallback(() => {
     setHomeNote(tubeNotes[nextTubeNote]);
+    const delivery = { noteIndex: nextTubeNote, receivedAt: Date.now() };
+    setDispatchHistory(current => [delivery, ...current]);
     setNextTubeNote(nextTubeNote + 1);
-  }, [nextTubeNote, setNextTubeNote]);
+  }, [nextTubeNote, setDispatchHistory, setNextTubeNote]);
   const clearPendingFile = useCallback(() => setPendingFile(null), []);
   const setMode = (nextMode) => setProgress((current) => ({ ...current, mode: nextMode }));
   const markUnresolved = () => {
@@ -534,9 +552,9 @@ function DailyGuide({ day, storageWarning }) {
         {screen === "home" && (
           <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
             paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
+            dispatchHistory={dispatchHistory} onDeskHelp={openDeskHelp} onOpenReference={openHelpTask}
             filing={pendingFile === desk.lastCheckedOff?.id ? desk.lastCheckedOff : null} onFilingShown={clearPendingFile}
             onAskTill={openAskTill} onReceiveTubeNote={receiveTubeNote} onClearTubeNote={() => setHomeNote(null)}
-            reply={allDone ? closing : completedCount ? "You're back. I kept your place." : wisdom}
             queue={(nextInQueue || unresolved.size > 0) && (
               <section className="command-queue" aria-label="Opening guide queue">
                 <div className="command-queue__label"><h2>Opening guide</h2><span>{queue.length} remaining</span></div>
@@ -588,7 +606,7 @@ function DailyGuide({ day, storageWarning }) {
           <TaskFocus key={reference ? `reference-${index}-${route.stepIndex}` : `active-${index}`}
             task={task} index={index} total={guideTasks.length} disposition={disposition} mode={mode}
             decisionAnswer={decisionAnswer} canComplete={canComplete} onDecisionChange={chooseDecision}
-            onDoneNext={doneAndNext} onBack={goBack} till={till} tillPaused={behindDialog}
+            onDoneNext={doneAndNext} onBack={goBack} till={till} tillPaused={behindDialog || reference}
             onBackToPlace={reference ? backToMyPlace : undefined} reference={reference}
             canFlag={canFlag} isMismatchHandoff={isMismatchHandoff} reviewDrawer={reviewDrawer} onFlag={markUnresolved}
             tillCue={tillEvent?.taskId === task.id ? tillEvent : null}
@@ -624,8 +642,8 @@ function DailyGuide({ day, storageWarning }) {
       {showAskTill && (
         <AskTill mode={mode} task={helpTask} answer={screen === "task" ? decisionAnswer : answers[helpTask.id]}
           stepIndex={screen === "task" ? taskStep : continueStep}
-          resumeTask={continueTask} resumeStep={continueStep} allDone={allDone} showTill={showTill}
-          returnFocus={askTillTriggerRef} onClose={() => setShowAskTill(false)}
+          resumeTask={continueTask} resumeStep={continueStep} allDone={allDone} showTill={showTill} initialPanel={askPanel}
+          returnFocus={askTillTriggerRef} onClose={() => setAskPanel(null)}
           onResume={backToMyPlace} onOpenTask={openHelpTask} />
       )}
 
