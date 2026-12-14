@@ -447,6 +447,23 @@ for (const { answer, mode, description, instruction } of [
   });
 }
 
+test("a rapid multi-click cannot check off the task that opens underneath it", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "receipt-sort");
+  const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+  await start(page, { [dayKey]: JSON.stringify({ currentIndex, completed, mode: "quick", answers: {} }) });
+  await page.locator(".start").click();
+  const checkOff = page.getByRole("button", { name: "Check off in guide", exact: true });
+  const { x, y, width, height } = await checkOff.boundingBox();
+  await page.mouse.click(x + width / 2, y + height / 2, { clickCount: 3, delay: 24 });
+
+  await expect(page.locator(".task-intro h1")).toHaveText(guideTasks[currentIndex + 1].title);
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).completed, dayKey))
+    .toEqual([...completed, "receipt-sort"]);
+  await checkOff.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".task-intro h1")).toHaveText(guideTasks[currentIndex + 2].title);
+});
+
 test("the cached guide and fonts work offline through the final task", async ({ page, context }) => {
   await start(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

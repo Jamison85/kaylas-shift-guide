@@ -404,8 +404,9 @@ function DailyGuide({ day, storageWarning }) {
     setCompletion(null);
   };
 
-  const doneAndNext = () => {
-    if (reference || (!canComplete && !isMismatchHandoff)) return;
+  const doneAndNext = (event) => {
+    // A repeated click can land on the next task's button after this task advances.
+    if (event.detail > 1 || reference || (!canComplete && !isMismatchHandoff)) return;
     if (reviewDrawer) {
       openHelpTask("drawer-mismatch");
       return;
