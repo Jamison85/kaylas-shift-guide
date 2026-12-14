@@ -68,7 +68,7 @@ function AtriumKey({ engaged, buttonRef, children, ...props }) {
   );
 }
 
-export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpen, tubeNote, desk, onResume,
+export default function HomeAtrium({ till, showTill, animate, welcome, paused, helpOpen, tubeNote, desk, onResume,
   dispatchHistory, onDeskHelp, onOpenReference,
   onAskTill, onReceiveTubeNote, onClearTubeNote, filing, onFilingShown, taskCard, progress, progressDetail, queue, children }) {
   const [phase, setPhase] = useState(() => animate && welcome && !paused && canPlayWelcome() ? "loading" : "still");
@@ -206,7 +206,8 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
           <img className={`atrium-media__still${hallVisible ? "" : " atrium-media__still--workspace"}`}
             src={hallVisible ? atriumStill : workspaceStill}
             width="720" height="1280" alt="" fetchPriority="high" />
-          {!hallVisible && <InsidePhone activity={activity} light={light} animate={animate} />}
+          {!hallVisible && <InsidePhone till={till} activity={activity} light={light} animate={animate}
+            paused={paused || viewDesk || phase !== "still" || Boolean(tubeNote)} />}
           <div className="atrium-delivery" data-open={Boolean(tubeNote) || undefined}
             data-waiting={waiting || undefined}
             data-arriving={animateArrival && !waiting || undefined}>
@@ -281,7 +282,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
         </div>
       )}
       {queue}
-      {viewDesk && showTill && <DeskWindow desk={desk} light={light} activity={activity} animate={animate}
+      {viewDesk && showTill && <DeskWindow till={till} desk={desk} light={light} activity={activity} animate={animate}
         variation={deskVisits - 1} history={dispatchHistory} returnFocus={deskTrigger}
         onClose={() => setViewDesk(false)} onResume={() => { setViewDesk(false); onResume(); }}
         onAsk={() => { setViewDesk(false); onDeskHelp(deskTrigger.current, "trouble"); }}

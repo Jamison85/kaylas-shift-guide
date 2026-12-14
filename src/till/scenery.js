@@ -1,47 +1,6 @@
 export const noteTube = { x: 848, hatchY: 507, exitY: -112, width: 116 };
 
-export const tubeNotes = [
-  "At #2593, saying ‘I’ll be in the office’ is how you summon six people to Register 2.",
-  "You plugged your phone in at 1%. I had my coat on and my obituary in drafts.",
-  "A guy in flip-flops asked if we were open while I was unlocking the door. Sir, I’m still buffering.",
-  "I found a pepperoni behind your battery. I’m marking it as backstock.",
-  "The Smart Safe spit out a five. I smoothed it out and said, ‘Be cool. Neither of us can afford this.’",
-  "Somebody said he’d be right back with exact change. That was two boat seasons ago.",
-  "Does Do Not Disturb work on the office door? Show me the damn button.",
-  "I counted the cigarettes twice. The third time was me and the Marlboros negotiating.",
-  "I said ‘I can take somebody over here’ and six fishermen moved as one organism.",
-  "Your autocorrect changed ‘Paid In’ to ‘pain.’ Fair.",
-  "The lottery audit is off by one ticket. There goes my plan to be a normal person before six.",
-  "You dropped your phone and my cash drawer popped open. If I’m short a dime, that’s on gravity.",
-  "I sat down to do bookwork and the register dinged. It heard my knees bend.",
-  "I filed your ‘I’ll need this later’ screenshots with my bookwork. That shit is gone forever.",
-  "Somebody called to ask if we sell pizza. I looked at the giant pizza on the window. We both needed a second.",
-  "I did OUTS and TONS in one pass. The cooler looks great. My knees have requested light duty.",
-  "Your flashlight came on. I’d file a complaint if I could see the damn form.",
-  "The truck backed in before I took my first sip. I said ‘perfect’ in a tone my coffee understood.",
-  "Breakfast pizza sold out in four minutes. Apparently we’re Ticketmaster with eggs.",
-  "I heard ‘Hey Google’ and went on break. That’s a whole separate department.",
-  "They call it 30-for-30. My handheld and I would like to dispute the second 30.",
-  "You pinched to zoom and moved both walls of my office. Damn near got my rent lowered.",
-  "A boat trailer took four spots out front. For a second I thought Casey’s was getting its own marina.",
-  "Casey’s Rewards asked me to scan a code. I live under the glass. Scan me your damn self.",
-  "There are two time zones at #2593. The one on the schedule and ‘the truck just pulled in.’",
-  "You have enough apps open to staff a third register. Somehow I’m still covering the break.",
-  "The label printer jams. I say something unchristian. We start over. It’s a very traditional relationship.",
-  "A guy wanted to know where the bait was. I almost said ‘Pump four, ask for the Rewards app.’",
-  "I found crumbs in the charging port. I was going to say something, then I remembered the pepperoni.",
-  "The cooler fogged up my glasses. I stocked two rows of Pepsi using vibes and upper-body memory.",
-  "‘One quick scratcher,’ he said, pulling a full set of court documents out of his pocket.",
-  "Your snooze button and I share a wall. Every nine minutes it sounds like Truck Day over here.",
-  "I knew the price until the shelf tag and the register started seeing other people.",
-  "I shut the office door for eight seconds. ‘Are you busy?’ came through the damn hinges.",
-  "You swiped the app away while I was holding coffee. A little warning would’ve saved my pants.",
-  "The End of Day screen still says Pending. Me too, until I get another coffee.",
-  "Four people in boat shoes wanted to pay separately. I’m calling it a maritime dispute.",
-  "Your calculator clears a mistake with one tap. I have to explain a penny to three separate machines.",
-  "You turned your brightness all the way up. Hell of a time to discover I missed a spot shaving.",
-  "You turned your phone upside down. I’m halfway down the tube with your next note and a pissed-off coffee.",
-];
+export { tubeNotes } from "./tube-notes.js";
 
 // The opening stays on the glass while the office and visitor move at different depths.
 const rift = [

@@ -61,6 +61,7 @@ export function checkOffTask(progress, task) {
     ...progress,
     completed,
     unresolved,
-    skipped: newSkips.length ? [...new Set([...(progress.skipped ?? []), ...newSkips])] : progress.skipped,
+    // An explicit list distinguishes new check-offs from legacy records that folded in skips.
+    skipped: [...new Set([...(progress.skipped ?? []), ...newSkips])],
   };
 }

@@ -159,13 +159,14 @@
   position: absolute;
   z-index: 1;
   top: 45%;
-  left: 31.5%;
-  width: 15.5%;
-  height: 31.5%;
-  object-fit: contain;
-  object-position: center top;
+  left: 24.5%;
+  width: 29%;
   filter: sepia(.13) saturate(.85) brightness(.83) drop-shadow(2px 3px 2px #170d14a8);
 }
+.inside-phone[data-camera="dispatch"] .inside-phone__till { top: 45.5%; left: 42.5%; width: 22.5%; }
+.inside-phone[data-camera="records"] .inside-phone__till { top: 17%; left: 29.5%; width: 17%; }
+.inside-phone__till .till-stage[data-till-away] .till-stage__art { visibility: visible; }
+.inside-phone__till :is(.till-stage__poster, .till-stage__actor) { filter: none; }
 .inside-phone[data-light="dawn"] .inside-phone__till { filter: sepia(.19) saturate(.87) brightness(.85) drop-shadow(2px 3px 2px #170d14a8); }
 .inside-phone[data-light="evening"] .inside-phone__till { filter: sepia(.16) saturate(.81) brightness(.77) drop-shadow(2px 3px 2px #170d14a8); }
 .inside-phone__art[data-loaded][data-resident]::before {
@@ -174,6 +175,8 @@
   background: radial-gradient(ellipse at 49% 75%, #10080fb0, transparent 72%);
   content: "";
 }
+.inside-phone[data-camera="dispatch"] .inside-phone__art::before { inset: 52.4% 39% 40% 47%; }
+.inside-phone[data-camera="records"] .inside-phone__art::before { inset: 30.4% 56% 63.3% 34%; }
 
 /* These masks reveal the actual glass and counter pixels from the shared recovered plate. */
 .inside-phone__foreground {
@@ -184,6 +187,16 @@
 .inside-phone__foreground--desk {
   z-index: 2;
   clip-path: polygon(9% 61%, 16% 60.4%, 30% 60.3%, 50% 60.5%, 55.4% 60.5%, 57% 65.1%, 57% 80.2%, 8.4% 80.2%, 7.5% 66.2%);
+}
+.inside-phone__foreground--receiver {
+  z-index: 2;
+  clip-path: polygon(61.2% 50%, 75.5% 50%, 77.7% 53.5%, 78% 78%, 55% 78%, 55% 52.8%, 57.5% 51%);
+}
+.inside-phone__foreground--rail {
+  z-index: 2;
+  clip-path: inset(0 9.5% 0 6%);
+  mask-image: linear-gradient(transparent 27.1%, #000 27.1% 27.9%, transparent 27.9% 30.7%, #000 30.7% 31.2%,
+    transparent 31.2% 34.2%, #000 34.2% 36.2%, transparent 36.2%);
 }
 .inside-phone__foreground--glass {
   z-index: 4;

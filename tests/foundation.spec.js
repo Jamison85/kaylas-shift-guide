@@ -109,6 +109,27 @@ test("lottery variance remains unresolved after No and reload until a real chang
   expect(JSON.parse(await record(page)).completed).toContain(id);
 });
 
+test("a drawer check stays checked off when the Safe Report is reconciled afterward", async ({ page }) => {
+  await start(page, progressFor("safe-deposit", { mode: "quick" }));
+  await active(page).click();
+  const decision = page.locator(".decision");
+  await decision.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByRole("button", { name: "Open mismatch check", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Fix a Safe / EOD Mismatch" })).toBeVisible();
+  await checkOff(page).click();
+  await expect(page.getByRole("heading", { name: "Reconcile Safe Report to End of Day" })).toBeVisible();
+  await decision.getByRole("button", { name: "Yes", exact: true }).click();
+  await checkOff(page).click();
+  await expect(page.getByRole("heading", { name: "Verify Tender Totals" })).toBeVisible();
+
+  const saved = JSON.parse(await record(page));
+  expect(saved.completed).toEqual(expect.arrayContaining(["safe-deposit", "drawer-mismatch"]));
+  expect(saved.skipped).toEqual([]);
+  expect(saved.unresolved).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "18 checked off · 0 skipped · 0 unresolved");
+});
+
 test("a legacy Safe Report skip and a reviewed task are separate from check-offs and do not rewrite the record", async ({ page }) => {
   const id = "drawer-mismatch";
   const legacy = progressFor("tender-totals", { answers: { "safe-deposit": "yes" } });

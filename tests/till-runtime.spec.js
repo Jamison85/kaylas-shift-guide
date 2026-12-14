@@ -34,9 +34,46 @@ test("reduced motion shows the atrium still and keeps the launch control usable"
   const atrium = page.locator(".atrium-media__still");
   await expect(atrium).toBeVisible();
   await expect.poll(() => atrium.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const cutaway = page.locator(actor("cutaway-home"));
+  await expect(cutaway.locator(".till-stage__poster")).toBeVisible();
+  await expect(cutaway.locator("canvas")).toHaveCount(0);
   await expect(page.locator(".atrium-media video")).toHaveCount(0);
   await page.locator(".start").click();
   await expect(page.getByRole("heading", { name: "Store Walk" })).toBeVisible();
+});
+
+test("the cutaway moves one live Till between Home and all three stations", async ({ page }) => {
+  await enableMotion(page);
+  await openGuide(page, { completed: ["store-walk"] });
+  const canvas = page.locator(".inside-phone canvas[data-ready]");
+
+  await expect(page.locator(actor("cutaway-home"))).toHaveAttribute("data-till-motion", "check_watch");
+  await expect(canvas).toBeVisible();
+  const resident = await canvas.elementHandle();
+  const visit = page.getByRole("button", { name: "Visit Till", exact: true });
+  await visit.click();
+  const desk = page.getByRole("dialog", { name: "Till’s desk" });
+
+  for (const [label, station, motion] of [
+    ["Workstation", "desk", "straighten_reports"],
+    ["Dispatch", "dispatch", "check_watch"],
+    ["Records", "records", "read_clipboard"],
+  ]) {
+    await desk.getByRole("button", { name: label, exact: true }).click();
+    const stage = desk.locator(actor(`cutaway-${station}`));
+    await expect(stage).toHaveAttribute("data-till-motion", motion);
+    await expect(stage.locator("canvas[data-ready]")).toBeVisible();
+    await expect(canvas).toHaveCount(1);
+    expect(await canvas.evaluate((node, first) => node === first, resident)).toBe(true);
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(desk.locator(actor("cutaway-records"))).toHaveAttribute("data-till-motion", "still");
+  await expect(desk.locator(".till-stage__poster")).toBeVisible();
+  await expect(canvas).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(visit).toBeFocused();
+  await expect(page.getByRole("button", { name: "Ask Till", exact: true })).toBeEnabled();
 });
 
 test("the welcome plays muted once and holds on Till’s workspace", async ({ page }) => {

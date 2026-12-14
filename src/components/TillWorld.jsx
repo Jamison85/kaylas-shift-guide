@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import Modal from "./Modal";
 import { InsidePhone, stations } from "./UnderGlassScene";
-import { tubeNotes } from "../till/scenery";
+import { resolveTubeNote } from "../till/tube-notes.js";
 import { workstationReply } from "../till/world";
 import "./till-world.css";
 
@@ -100,10 +100,10 @@ function TubeNotes({ history }) {
       <h3><WorldSignal signal={history.length ? "received" : "ready"} /> Tube notes today</h3>
       {history.length ? (
         <ul>
-          {history.map(({ noteIndex, receivedAt }, position) => (
-            <li key={`${receivedAt}-${position}`}>
-              <time dateTime={new Date(receivedAt).toISOString()}>{noteTime.format(receivedAt)}</time>
-              <p>{tubeNotes[noteIndex]}</p>
+          {history.map((note, position) => (
+            <li key={`${note.receivedAt}-${position}`}>
+              <time dateTime={new Date(note.receivedAt).toISOString()}>{noteTime.format(note.receivedAt)}</time>
+              <p>{resolveTubeNote(note)}</p>
             </li>
           ))}
         </ul>
@@ -151,7 +151,7 @@ function FiledGuide({ desk }) {
   );
 }
 
-export function DeskWindow({ desk, light, activity, animate, variation, history, returnFocus, onClose, onResume, onAsk, onReview }) {
+export function DeskWindow({ till, desk, light, activity, animate, variation, history, returnFocus, onClose, onResume, onAsk, onReview }) {
   const zoneId = useId();
   const scroller = useRef(null);
   const [station, setStation] = useState("desk");
@@ -187,7 +187,7 @@ export function DeskWindow({ desk, light, activity, animate, variation, history,
               {station === "records" && <FilingStatus desk={desk} onReview={id => dismiss(() => onReview(id))} />}
             </div>
             <div className="desk-window__scene" data-animate={animate || undefined}>
-              <InsidePhone activity={activity} light={light} animate={animate} station={station} />
+              <InsidePhone till={till} activity={activity} light={light} animate={animate} station={station} />
             </div>
             <div className="desk-window__ledger">
               {station === "desk" && <WorkstationLedger desk={desk} variation={variation} />}

@@ -15,7 +15,7 @@ import { useOfflineGuide } from "./hooks/useOfflineGuide";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { createTillSession, getTillPreference } from "./till/director";
 import { createTillResident } from "./till/resident";
-import { tubeNotes } from "./till/scenery";
+import { tubeNotes, TUBE_NOTE_VERSION } from "./till/tube-notes.js";
 import { workstationForGuide } from "./till/world";
 
 const APP_NAME = "Before the Rush";
@@ -387,7 +387,7 @@ function DailyGuide({ day, storageWarning }) {
   };
   const receiveTubeNote = useCallback(() => {
     setHomeNote(tubeNotes[nextTubeNote]);
-    const delivery = { noteIndex: nextTubeNote, receivedAt: Date.now() };
+    const delivery = { noteIndex: nextTubeNote, noteVersion: TUBE_NOTE_VERSION, receivedAt: Date.now() };
     setDispatchHistory(current => [delivery, ...current]);
     setNextTubeNote(nextTubeNote + 1);
   }, [nextTubeNote, setDispatchHistory, setNextTubeNote]);
@@ -404,8 +404,9 @@ function DailyGuide({ day, storageWarning }) {
     setCompletion(null);
   };
 
-  const doneAndNext = () => {
-    if (reference || (!canComplete && !isMismatchHandoff)) return;
+  const doneAndNext = (event) => {
+    // A repeated click can land on the next task's button after this task advances.
+    if (event.detail > 1 || reference || (!canComplete && !isMismatchHandoff)) return;
     if (reviewDrawer) {
       openHelpTask("drawer-mismatch");
       return;
@@ -563,7 +564,7 @@ function DailyGuide({ day, storageWarning }) {
           {completion && screen === "task" ? `${completion.title} checked off in the guide.` : ""}
         </div>
         {screen === "home" && (
-          <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
+          <HomeAtrium till={till} showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
             paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
             dispatchHistory={dispatchHistory} onDeskHelp={openDeskHelp} onOpenReference={openHelpTask}
             filing={pendingFile === desk.lastCheckedOff?.id ? desk.lastCheckedOff : null} onFilingShown={clearPendingFile}
