@@ -564,7 +564,7 @@ function DailyGuide({ day, storageWarning }) {
           {completion && screen === "task" ? `${completion.title} checked off in the guide.` : ""}
         </div>
         {screen === "home" && (
-          <HomeAtrium showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
+          <HomeAtrium till={till} showTill={showTill} animate={till.preference === "full"} welcome={!completedCount}
             paused={behindDialog} helpOpen={showAskTill} tubeNote={homeNote} desk={desk} onResume={startOrResume}
             dispatchHistory={dispatchHistory} onDeskHelp={openDeskHelp} onOpenReference={openHelpTask}
             filing={pendingFile === desk.lastCheckedOff?.id ? desk.lastCheckedOff : null} onFilingShown={clearPendingFile}

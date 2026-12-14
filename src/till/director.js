@@ -1,5 +1,11 @@
 const homeBreak = ["send_tube_note", "leave_and_return", "coffee_break", "fly_paper_airplane", "knock_on_edge", "glance_from_edge"];
 const workBreak = ["coffee_break", "fly_paper_airplane"];
+const cutawayMotions = {
+  "cutaway-home": ["check_watch", "straighten_reports"],
+  "cutaway-desk": ["straighten_reports", "jot_a_note"],
+  "cutaway-dispatch": ["check_watch", "jot_a_note"],
+  "cutaway-records": ["read_clipboard", "straighten_reports"],
+};
 const workMotions = {
   walk: ["check_surroundings", "guide_to_step"],
   register: ["check_watch", "rest_on_counter"],
@@ -57,11 +63,11 @@ export function directTill({
   const full = preference === "full";
   const entrance = anchor === "task" ? workMotions[work]
     : anchor === "home" ? ["climb_through_rip"]
-    : anchor === "onboarding" ? ["wave_hello"] : null;
+    : anchor === "onboarding" ? ["wave_hello"] : cutawayMotions[anchor];
   const group = cue?.kind ?? (anchor === "task" ? work : anchor);
   const occurrence = cue?.key ?? (taskId ? `task-${taskId}` : anchor);
   const options = cue ? reactions[cue.kind] : full && entrance;
-  const ambient = full && (anchor === "home" ? homeBreak : anchor === "task" && workMotions[work] && workBreak);
+  const ambient = full && (anchor === "home" ? homeBreak : cutawayMotions[anchor] ?? (anchor === "task" && workMotions[work] && workBreak));
   const idleDelay = anchor === "home" ? 5800 : 13900;
   let pending = Boolean(options && !session.visited.has(occurrence));
   let enabled = false;

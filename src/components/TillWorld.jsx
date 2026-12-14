@@ -151,7 +151,7 @@ function FiledGuide({ desk }) {
   );
 }
 
-export function DeskWindow({ desk, light, activity, animate, variation, history, returnFocus, onClose, onResume, onAsk, onReview }) {
+export function DeskWindow({ till, desk, light, activity, animate, variation, history, returnFocus, onClose, onResume, onAsk, onReview }) {
   const zoneId = useId();
   const scroller = useRef(null);
   const [station, setStation] = useState("desk");
@@ -187,7 +187,7 @@ export function DeskWindow({ desk, light, activity, animate, variation, history,
               {station === "records" && <FilingStatus desk={desk} onReview={id => dismiss(() => onReview(id))} />}
             </div>
             <div className="desk-window__scene" data-animate={animate || undefined}>
-              <InsidePhone activity={activity} light={light} animate={animate} station={station} />
+              <InsidePhone till={till} activity={activity} light={light} animate={animate} station={station} />
             </div>
             <div className="desk-window__ledger">
               {station === "desk" && <WorkstationLedger desk={desk} variation={variation} />}

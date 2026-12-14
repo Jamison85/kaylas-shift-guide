@@ -9,7 +9,7 @@ const activityEvents = ["pointerdown", "keydown", "scroll", "focusin"];
 const listenerOptions = { capture: true, passive: true };
 export default function TillStage({
   anchor, resident, session, preference, work, taskId, cue, spot = "right", paused = false, leaving = false,
-  onTalk, talking, replyId, onSendTube, onReceiveNote,
+  onTalk, talking, replyId, onSendTube, onReceiveNote, onPosterLoad, onPosterError, hidePoster,
 }) {
   const stageRef = useRef(null);
   const artRef = useRef(null);
@@ -136,9 +136,10 @@ export default function TillStage({
       data-till-leaving={leaving || undefined} data-till-tube={Boolean(onSendTube) || undefined} style={stageLayout(stage)}>
       <div ref={artRef} className="till-stage__art" aria-hidden="true">
         {stage.floor && <span className="till-stage__floor" style={positionInStage(stage, stage.floor)} />}
-        <div className="till-stage__still">
-          <img className="till-stage__poster" src={poster} alt="" draggable="false" style={posterPosition(stage)} />
-        </div>
+        {!hidePoster && <div className="till-stage__still">
+          <img className="till-stage__poster" src={poster} alt="" draggable="false" style={posterPosition(stage)}
+            onLoad={onPosterLoad} onError={onPosterError} />
+        </div>}
         {(onSendTube || anchor === "task") && <TillScenery stage={stage} sceneryRef={sceneryRef} hasTube={Boolean(onSendTube)} />}
       </div>
       {onTalk && <button type="button" className="till-stage__talk" onClick={onTalk}
