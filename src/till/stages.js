@@ -3,8 +3,16 @@
 export const deskY = 759;
 const cardTop = 690;
 const floorShadow = [275, 1401, 510, 54];
+const cutaway = {
+  viewBox: [0, 0, 1080, 790],
+  context: { direction: "right", edgeY: 790 },
+};
 
 export const stages = {
+  "cutaway-home": cutaway,
+  "cutaway-desk": cutaway,
+  "cutaway-dispatch": cutaway,
+  "cutaway-records": { viewBox: [0, 0, 1080, 1460], context: { direction: "right", edgeY: 1460 } },
   home: {
     viewBox: [75, -38, 875, 786],
     edgeY: cardTop,

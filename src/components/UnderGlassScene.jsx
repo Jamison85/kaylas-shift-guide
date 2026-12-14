@@ -1,6 +1,6 @@
 import { useState } from "react";
 import interior from "../till/art/phone-interior.webp";
-import till from "../till/art/poster.webp";
+import TillStage from "./TillStage";
 
 export const stations = [
   { id: "desk", label: "Workstation" },
@@ -8,7 +8,7 @@ export const stations = [
   { id: "records", label: "Records" },
 ];
 
-export function InsidePhone({ activity = "ready", light, animate, station }) {
+export function InsidePhone({ activity = "ready", light, animate, station, till, paused = false }) {
   const [plateMissing, setPlateMissing] = useState(false);
   const [plateLoaded, setPlateLoaded] = useState(false);
   const [tillState, setTillState] = useState("loading");
@@ -18,9 +18,13 @@ export function InsidePhone({ activity = "ready", light, animate, station }) {
       <div className="inside-phone__art" data-fallback={plateMissing || undefined} data-loaded={plateLoaded || undefined}
         data-resident={tillState === "ready" || undefined}>
         {!plateMissing && <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" onLoad={() => setPlateLoaded(true)} onError={() => setPlateMissing(true)} />}
-        {tillState !== "missing" && !plateMissing && <img className="inside-phone__till" src={till} alt="" width="240" height="650"
-          decoding="async" onLoad={() => setTillState("ready")} onError={() => setTillState("missing")} />}
+        {plateLoaded && <div className="inside-phone__till">
+          <TillStage {...till} anchor={`cutaway-${station ?? "home"}`} paused={paused || !animate}
+            hidePoster={tillState === "missing"} onPosterLoad={() => setTillState("ready")} onPosterError={() => setTillState("missing")} />
+        </div>}
         <i className="inside-phone__foreground inside-phone__foreground--desk" />
+        {station === "dispatch" && <i className="inside-phone__foreground inside-phone__foreground--receiver" />}
+        {station === "records" && <i className="inside-phone__foreground inside-phone__foreground--rail" />}
         <i className="inside-phone__lamp inside-phone__lamp--desk" />
         <i className="inside-phone__lamp inside-phone__lamp--dispatch" />
         <i className="inside-phone__lamp inside-phone__lamp--records" />

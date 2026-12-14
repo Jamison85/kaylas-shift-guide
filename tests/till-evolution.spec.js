@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { guideTasks } from "../src/data/guide.js";
 import { findHelp, getDiagnosticAdvice, problems } from "../src/data/till-help.js";
-import { tubeNotes } from "../src/till/scenery.js";
+import { tubeNotes, legacyTubeNotes, TUBE_NOTE_VERSION, resolveTubeNote } from "../src/till/tube-notes.js";
 
 const day = "before-rush-2026-11-22";
 const historyKey = "before-rush-dispatch-2026-11-22";
@@ -172,4 +172,25 @@ test("Dispatch can transfer focus to contextual help or resume a waiting decisio
   await expect(page.getByRole("button", { name: /Open Health Inspection/ })).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await raw(page)).toBe(saved);
+});
+
+
+test("expanded fictional mailbag preserves older delivered notes", async ({ page }) => {
+  expect(tubeNotes).toHaveLength(100);
+  expect(new Set(tubeNotes).size).toBe(100);
+  expect(legacyTubeNotes).toHaveLength(40);
+  expect(resolveTubeNote({ noteIndex: 0 })).toBe(legacyTubeNotes[0]);
+  expect(resolveTubeNote({ noteIndex: 0, noteVersion: TUBE_NOTE_VERSION })).toBe(tubeNotes[0]);
+  expect(resolveTubeNote({ noteIndex: 100, noteVersion: TUBE_NOTE_VERSION })).toBeUndefined();
+  await page.addInitScript(({ key, now }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([{ noteIndex: 0, receivedAt: now }]));
+  }, { key: historyKey, now: Date.parse("2026-11-22T08:00:00Z") });
+  await open(page);
+  await page.getByRole("button", { name: "Tube note", exact: true }).click();
+  await expect(page.locator("#home-till-reply")).toContainText(tubeNotes[0]);
+  await page.getByRole("button", { name: "Close tube note" }).click();
+  await page.reload();
+  await visit(page).click();
+  await desk(page).getByRole("button", { name: "Dispatch", exact: true }).click();
+  await expect(desk(page).getByRole("region", { name: "Recent tube notes" }).locator("li p")).toHaveText([tubeNotes[0], legacyTubeNotes[0]]);
 });
