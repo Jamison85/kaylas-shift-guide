@@ -334,8 +334,9 @@ function sendTubeNote(t, { edgeY }) {
 function coffeeBreak(t, { edgeY, restsOnEdge }) {
   const holdCup = pulse(t, 0.035, 0.2, 0.84, 0.995);
   const toast = pulse(t, 0.21, 0.44, 0.65, 0.92);
-  const x = knots(t, [[0, 383], [0.2, 407], [0.45, 414], [0.64, 418], [0.85, 404], [1, 383]]);
-  const y = knots(t, [[0, edgeY + 67], [0.2, 562], [0.45, 444], [0.58, 449], [0.85, 571], [1, edgeY + 67]]);
+  const sip = pulse(t, 0.29, 0.47, 0.59, 0.75);
+  const x = knots(t, [[0, 383], [0.2, 407], [0.45, 414], [0.64, 418], [0.85, 404], [1, 383]]) + 108 * sip;
+  const y = knots(t, [[0, edgeY + 67], [0.2, 562], [0.45, 444], [0.58, 449], [0.85, 571], [1, edgeY + 67]]) - 187 * sip;
   const pose = stance({ x: -13 * toast, y: 6 * toast, lean: -1.2 * toast });
   look(pose, -5.1 * toast, [-2.1 * holdCup, 1.6 * holdCup], {
     mouth: "subtle_smile", mouthWeight: 0.45 * toast, blink: blink(t, 0.52, 0.045, 0.075),
@@ -344,7 +345,7 @@ function coffeeBreak(t, { edgeY, restsOnEdge }) {
   if (restsOnEdge) gripEdge(pose, edgeY + 4, 1);
   pose.armFront = [...(pose.armFront || []), "right"];
   pose.socketContacts = [...(pose.socketContacts || []), handContact("R", [x - 37, y + 18], holdCup, -92, "grip")];
-  pose.scenery = { prop: { name: "mug", x, y, angle: -8 * toast } };
+  pose.scenery = { prop: { name: "mug", x, y, angle: -8 * toast + 15 * sip } };
   return pose;
 }
 
@@ -459,6 +460,20 @@ function settleShift(t, context) {
   return pose;
 }
 
+function briefDoze(t) {
+  const drift = pulse(t, 0.06, 0.36, 0.57, 0.67);
+  const nod = pulse(t, 0.29, 0.48, 0.56, 0.64);
+  const wake = pulse(t, 0.57, 0.65, 0.7, 0.86);
+  const pose = stance({ y: 6 * drift, lean: 1.8 * drift });
+  angle(pose.bones, "chest", 2.8 * drift - 1.8 * wake);
+  shift(pose.bones, "head", 5 * drift, 16 * nod - 4 * wake);
+  look(pose, 4 * drift + 8 * nod - 6 * wake, [1.2 * wake, 2 * drift - 1.7 * wake], {
+    blink: Math.max(pulse(t, 0.17, 0.42, 0.57, 0.63), blink(t, 0.77, 0.019, 0.045)),
+    brow: 2.4 * wake - 0.9 * drift, mouth: "relaxed", mouthWeight: 0.6 * drift,
+  });
+  return pose;
+}
+
 const performances = {
   rise_over_edge: { duration: 1.21, fromBehindEdge: true, sample: riseOverEdge },
   climb_through_rip: { duration: climbSeconds, frameRate: 60, fromBehindEdge: true, sample: climbThroughRip },
@@ -470,6 +485,7 @@ const performances = {
   send_tube_note: { duration: 4.35, views: ["quarter", "right"], sample: sendTubeNote },
   coffee_break: { duration: 3.48, sample: coffeeBreak },
   fly_paper_airplane: { duration: 3.2, sample: flyPaperAirplane },
+  brief_doze: { duration: 3.4, sample: briefDoze },
   wave_hello: { duration: 2.75, sample: greet },
   guide_to_step: { duration: 2.15, sample: t => orient(t) },
   check_surroundings: { duration: 2.55, sample: scan },

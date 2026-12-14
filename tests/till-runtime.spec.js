@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { tubeNotes } from "../src/till/scenery.js";
+import { createTillSession, selectCutawayMotion } from "../src/till/director.js";
+import { getPerformance, samplePerformance } from "../src/till/performances.js";
+import { tubeNotes } from "../src/till/tube-notes.js";
 
 const actor = anchor => `[data-till-anchor="${anchor}"]`;
 const viewport = { width: 390, height: 844 };
 
-async function openGuide(page, { preference, mode, completed = [], answers = {} } = {}) {
+async function openGuide(page, { preference, mode, completed = [], answers = {}, size = viewport } = {}) {
   await page.addInitScript(settings => {
     const date = new Date();
     const day = [
@@ -20,13 +22,39 @@ async function openGuide(page, { preference, mode, completed = [], answers = {} 
       }));
     }
   }, { preference, mode, completed, answers });
-  await page.setViewportSize(viewport);
+  await page.setViewportSize(size);
   await page.goto("./");
 }
 
 async function enableMotion(page) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
 }
+
+test("cutaway motion favors each station's work and limits the rare clips", () => {
+  const session = createTillSession();
+  const pick = (station, number, now = 18000) => selectCutawayMotion(`cutaway-${station}`, session, 0, now, () => number);
+  const motions = station => Array.from({ length: 100 }, (_, index) => pick(station, (index + 0.5) / 100));
+  const home = motions("home");
+  expect(home.filter(id => id === "check_surroundings").length)
+    .toBeGreaterThan(home.filter(id => id === "brief_doze").length);
+  expect(new Set(home)).toEqual(new Set(["check_surroundings", "coffee_break", "adjust_glasses", "straighten_reports", "idle_stretch", "deadpan", "brief_doze"]));
+  expect(motions("desk")).toContain("compare_receipt");
+  expect(motions("records")).toContain("read_clipboard");
+  expect(pick("dispatch", 0)).toBe("look_right");
+  expect(pick("dispatch", 0.999)).toBe("fly_paper_airplane");
+  expect(pick("dispatch", 0.999, 17999)).not.toBe("fly_paper_airplane");
+  session.nextRareCutaway = 93000;
+  expect(pick("home", 0.999, 92999)).not.toBe("brief_doze");
+  expect(pick("records", 0.999, 93000)).toBe("brief_doze");
+  session.recent = ["check_surroundings", "coffee_break", "adjust_glasses"];
+  expect(motions("home")).not.toContain("coffee_break");
+  expect(motions("home")).not.toContain("check_surroundings");
+
+  const doze = getPerformance("brief_doze");
+  expect(samplePerformance(doze, 0.49, {}).face.blink).toBe(1);
+  expect(samplePerformance(doze, 0.68, {}).face.blink).toBe(0);
+  expect(samplePerformance(doze, 1, {})).toEqual({});
+});
 
 test("reduced motion shows the atrium still and keeps the launch control usable", async ({ page }) => {
   await openGuide(page);
@@ -74,6 +102,26 @@ test("the cutaway moves one live Till between Home and all three stations", asyn
   await page.keyboard.press("Escape");
   await expect(visit).toBeFocused();
   await expect(page.getByRole("button", { name: "Ask Till", exact: true })).toBeEnabled();
+});
+
+test("the Home coffee break paints its mug and clears it when Visit Till opens", async ({ page }) => {
+  await enableMotion(page);
+  await page.addInitScript(() => { Math.random = () => 0.35; });
+  await openGuide(page, { completed: ["store-walk"], size: { width: 320, height: 610 } });
+  const stage = page.locator(actor("cutaway-home"));
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-till-motion", "coffee_break", { timeout: 16000 });
+  await expect(stage).toHaveAttribute("data-till-source", "ambient");
+  const scenery = stage.locator(".till-scenery");
+  await expect(scenery).toHaveAttribute("data-till-prop", "mug");
+  await page.waitForFunction(selector => {
+    const prop = document.querySelector(`${selector} .till-scenery`);
+    return prop?.dataset.tillProp === "mug" && parseFloat(prop.style.getPropertyValue("--prop-y")) < 37;
+  }, actor("cutaway-home"), { timeout: 8000 });
+  await page.getByRole("button", { name: "Visit Till", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Till’s desk" })).toBeVisible();
+  await expect(scenery).toHaveAttribute("data-till-prop", "");
+  await expect(stage.locator("canvas[data-ready]")).toHaveCount(0);
 });
 
 test("the welcome plays muted once and holds on Till’s workspace", async ({ page }) => {

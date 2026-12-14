@@ -6,6 +6,7 @@ const floorShadow = [275, 1401, 510, 54];
 const cutaway = {
   viewBox: [0, 0, 1080, 790],
   context: { direction: "right", edgeY: 790 },
+  deskProps: true,
 };
 
 export const stages = {

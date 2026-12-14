@@ -140,7 +140,8 @@ export default function TillStage({
           <img className="till-stage__poster" src={poster} alt="" draggable="false" style={posterPosition(stage)}
             onLoad={onPosterLoad} onError={onPosterError} />
         </div>}
-        {(onSendTube || anchor === "task") && <TillScenery stage={stage} sceneryRef={sceneryRef} hasTube={Boolean(onSendTube)} />}
+        {(onSendTube || anchor === "task" || stage.deskProps) &&
+          <TillScenery stage={stage} sceneryRef={sceneryRef} hasTube={Boolean(onSendTube)} />}
       </div>
       {onTalk && <button type="button" className="till-stage__talk" onClick={onTalk}
         disabled={paused || leaving} aria-label="Talk to Till" aria-expanded={talking} aria-controls={replyId}>
