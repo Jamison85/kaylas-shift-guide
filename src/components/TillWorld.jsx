@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import Modal from "./Modal";
 import { InsidePhone, stations } from "./UnderGlassScene";
-import { tubeNotes } from "../till/scenery";
+import { resolveTubeNote } from "../till/tube-notes.js";
 import { workstationReply } from "../till/world";
 import "./till-world.css";
 
@@ -100,10 +100,10 @@ function TubeNotes({ history }) {
       <h3><WorldSignal signal={history.length ? "received" : "ready"} /> Tube notes today</h3>
       {history.length ? (
         <ul>
-          {history.map(({ noteIndex, receivedAt }, position) => (
-            <li key={`${receivedAt}-${position}`}>
-              <time dateTime={new Date(receivedAt).toISOString()}>{noteTime.format(receivedAt)}</time>
-              <p>{tubeNotes[noteIndex]}</p>
+          {history.map((note, position) => (
+            <li key={`${note.receivedAt}-${position}`}>
+              <time dateTime={new Date(note.receivedAt).toISOString()}>{noteTime.format(note.receivedAt)}</time>
+              <p>{resolveTubeNote(note)}</p>
             </li>
           ))}
         </ul>
@@ -111,6 +111,7 @@ function TubeNotes({ history }) {
     </section>
   );
 }
+
 
 function FilingStatus({ desk, onReview }) {
   return (
