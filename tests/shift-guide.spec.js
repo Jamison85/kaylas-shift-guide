@@ -101,7 +101,7 @@ test("Ask Till recognizes a missing Safe Report and opens the right instruction 
   await dialog.getByRole("button", { name: "The Safe Report is missing" }).click();
   await expect(page.getByRole("heading", { name: "Collect Yesterday’s Bookwork Sources" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Look for yesterday’s Safe Report up front/ })).toBeFocused();
-  await page.getByRole("button", { name: /Back/ }).click();
+  await page.getByRole("button", { name: "← Back" }).click();
   await expect(page.locator(".start")).toContainText("Open and Fund Register 2");
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toEqual(sample);
 });
@@ -114,7 +114,8 @@ test("the guided step survives mode changes, an interruption, and resume from Ho
   await expect(step).toBeFocused();
   await expect(step).toHaveAttribute("aria-current", "step");
   await page.getByRole("button", { name: "Quick", exact: true }).click();
-  await expect(step).toHaveAttribute("aria-pressed", "true");
+  await expect(step).toHaveAttribute("aria-current", "step");
+  await expect(step).toHaveAttribute("aria-expanded", "true");
   await page.reload();
   await expect(page.locator(".start")).toContainText("Resume step 2 of 5");
   await expect(page.locator(".start")).toContainText("Separate urgent from cosmetic");
@@ -132,7 +133,7 @@ test("reviewing a completed task keeps the bookmark in the active task", async (
   await page.locator(".start").click();
   await page.getByRole("button", { name: "← Back" }).click();
   await expect(page.getByRole("heading", { name: "Store Walk" })).toBeVisible();
-  await page.getByRole("button", { name: /Next task/ }).click();
+  await page.getByRole("button", { name: "Back to my place" }).click();
   await expect(page.getByRole("button", { name: /Check the money already inside/ })).toBeFocused();
   await page.getByRole("button", { name: "← Back" }).click();
   await page.locator(".mini__brand").click();
@@ -172,11 +173,39 @@ test("Till’s desk reflects the saved place and the next guide check-off", asyn
   await expect(page.getByRole("button", { name: /Compare your Paid Ins/ })).toBeFocused();
   await page.getByRole("button", { name: "No", exact: true }).click();
   await page.locator(".done-next").click();
-  await expect(page.locator(".task-handoff")).toContainText("Filed in the guide");
+  await expect(page.getByRole("heading", { name: "Fix a Safe / EOD Mismatch" })).toBeVisible();
+  await expect(page.locator(".task-handoff")).toHaveCount(0);
+  await page.locator(".done-next").click();
+  await expect(page.locator(".task-handoff")).toContainText("Guide check-off saved");
   await page.locator(".mini__brand").click();
+  await expect(page.locator(".device-status__activity")).toHaveText("Filed in the guide");
   await desk.click();
-  await expect(dialog).toContainText("Last checked off · Reconcile Safe Report to End of Day");
-  await expect(dialog).toContainText("Fix a Safe / EOD Mismatch");
+  await expect(dialog).toContainText("Last checked off · Fix a Safe / EOD Mismatch");
+  await expect(dialog).toContainText("Reconcile Safe Report to End of Day");
+});
+
+test("the handset shows a waiting decision and its stations read existing guide data", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "health-dept");
+  const completed = guideTasks.slice(0, currentIndex).map(task => task.id);
+  const saved = { currentIndex, completed, mode: "learn", answers: {}, stepIndex: 5 };
+  await start(page, { [dayKey]: JSON.stringify(saved) });
+  await expect(page.locator(".device-status__activity")).toHaveText("Decision on the desk");
+  const trigger = page.getByRole("button", { name: "Visit Till", exact: true });
+  await trigger.click();
+  const world = page.getByRole("dialog", { name: "Till’s desk" });
+  await world.getByRole("button", { name: "Dispatch", exact: true }).click();
+  await expect(world.locator(".inside-phone")).toHaveAttribute("data-camera", "dispatch");
+  await expect(world.getByRole("region", { name: "Dispatch terminal" })).toContainText("Decision waiting in Health Inspection Task.");
+  await world.getByRole("button", { name: "Records", exact: true }).click();
+  await expect(world.getByRole("list", { name: "Recent guide check-offs" }).getByRole("listitem")).toHaveCount(4);
+  await world.getByRole("button", { name: "Records", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(world.getByRole("region", { name: "Records details" })).toBeFocused();
+  await world.getByRole("button", { name: "Workstation", exact: true }).click();
+  await expect(world.getByRole("region", { name: "Guide file" })).toContainText("Open Health Inspection");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dayKey)).toEqual(saved);
 });
 
 test("the desk files only checked-off tasks when the guide is signed off", async ({ page }) => {
@@ -186,7 +215,7 @@ test("the desk files only checked-off tasks when the guide is signed off", async
   }) });
   await page.getByRole("button", { name: "Visit Till", exact: true }).click();
   const desk = page.getByRole("dialog", { name: "Till’s desk" });
-  await expect(desk).toContainText("Guide signed off");
+  await expect(desk).toContainText("Guide complete");
   await expect(desk).toContainText(`${completed.length - 1} checked off in the guide`);
   await expect(desk.getByRole("region", { name: "Closed guide" })).toBeVisible();
 });
@@ -429,7 +458,7 @@ test("the cached guide and fonts work offline through the final task", async ({ 
     expect.arrayContaining(["DM Sans", "Fraunces"])
   );
   await page.locator(".start").click();
-  for (const task of guideTasks) {
+  for (const task of guideTasks.filter(item => item.id !== "drawer-mismatch")) {
     await expect(page.locator(".task-intro__summary")).toHaveText(task.short);
     if (task.decision) {
       await expect(page.locator(".done-next")).toBeDisabled();
@@ -437,28 +466,35 @@ test("the cached guide and fonts work offline through the final task", async ({ 
         const triggerIndex = task.steps.findIndex(step => step.decisionAction === "open");
         await page.locator(`[data-guide-step="${triggerIndex}"]`).click();
         const dialog = page.getByRole("dialog", { name: task.decision.question });
-        await dialog.getByText(task.decision.modal.noDescription ?? "Choose Not Applicable", { exact: true }).click();
+        const description = task.id === "lottery-variance" ? task.decision.modal.yesDescription
+          : task.decision.modal.noDescription ?? "Choose Not Applicable";
+        await dialog.getByText(description, { exact: true }).click();
         await dialog.getByRole("button", { name: "Continue" }).click();
-      } else await page.getByRole("button", { name: "No", exact: true }).click();
+      } else {
+        await page.getByRole("button", { name: task.id === "safe-deposit" ? "Yes" : "No", exact: true }).click();
+      }
     }
     await page.locator(".done-next").click();
   }
+  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
+  await expect(page.locator(".finish__outcomes dt")).toHaveText(["Checked off", "Skipped", "Unresolved"]);
+  await expect(page.locator(".finish__outcomes dd")).toHaveText([String(guideTasks.length - 1), "1", "0"]);
   await page.getByRole("button", { name: "Back home" }).click();
   await expect(page.locator(".home h1")).toHaveText("Morning guide complete.");
   await expect(page.locator(".progress-status")).toContainText("21/21");
 });
 
-test("reselecting a saved mismatch answer preserves the completed drawer check", async ({ page }) => {
-  const tenderIndex = guideTasks.findIndex(task => task.id === "tender-totals");
-  const completed = guideTasks.slice(0, tenderIndex).map(task => task.id);
+test("reselecting a saved mismatch answer preserves the earlier drawer check and opens it read-only", async ({ page }) => {
+  const currentIndex = guideTasks.findIndex(task => task.id === "safe-deposit");
+  const completed = [...guideTasks.slice(0, currentIndex).map(task => task.id), "drawer-mismatch"];
   await start(page, { [dayKey]: JSON.stringify({
-    completed, currentIndex: tenderIndex, mode: "quick", answers: { "safe-deposit": "no" },
+    completed, currentIndex, mode: "quick", answers: { "safe-deposit": "no" }, unresolved: ["safe-deposit"],
   }) });
   await page.locator(".start").click();
-  await page.locator(".guided-back").click();
-  await page.locator(".guided-back").click();
   await page.getByRole("button", { name: "No", exact: true }).click();
-  await page.locator(".done-next").click();
+  await page.getByRole("button", { name: "Review mismatch check" }).click();
   await expect(page.locator(".task-card h1")).toHaveText("Fix a Safe / EOD Mismatch");
-  await expect(page.locator(".task-state--done")).toBeVisible();
+  await expect(page.locator(".task-state[data-disposition]")).toHaveText("Checked off");
+  await expect(page.locator(".task-state--reviewed")).toHaveText("Reviewed");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).completed, dayKey)).toEqual(completed);
 });

@@ -15,8 +15,24 @@ async function listFiles(directory) {
   return nested.flat();
 }
 
+const manifestPath = join(outputDirectory, ".vite", "manifest.json");
+const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const coreFiles = new Set(["index.html"]);
+const visited = new Set();
+function includeChunk(key) {
+  if (visited.has(key)) return;
+  visited.add(key);
+  const chunk = manifest[key];
+  coreFiles.add(chunk.file);
+  chunk.css?.forEach(file => coreFiles.add(file));
+  chunk.imports?.forEach(includeChunk);
+}
+
+if (!manifest["index.html"]?.isEntry) throw new Error("Missing guide entry in the Vite manifest.");
+includeChunk("index.html");
+
 const files = (await listFiles(outputDirectory))
-  .filter((file) => !file.endsWith(`${sep}sw.js`))
+  .filter((file) => !file.endsWith(`${sep}sw.js`) && file !== manifestPath)
   .sort();
 
 const revision = createHash("sha256");
@@ -27,21 +43,29 @@ for (const file of files) {
 
 const cacheName = `before-rush-${revision.digest("hex").slice(0, 12)}`;
 const optionalHomeClip = /\/till-(?:welcome|tube-note|ask)-[^/]+\.mp4$/;
-const precacheUrls = [
-  basePath,
-  ...files.map((file) => `${basePath}${relative(outputDirectory, file).split(sep).join("/")}`)
-    .filter((url) => !optionalHomeClip.test(url)),
-];
+const coreUrls = [basePath, ...[...coreFiles].map(file => basePath + file)];
+const coreSet = new Set(coreUrls);
+const optionalUrls = files.map(file => `${basePath}${relative(outputDirectory, file).split(sep).join("/")}`)
+  .filter(url => !coreSet.has(url) && !optionalHomeClip.test(url));
 
 const worker = `const CACHE_NAME = ${JSON.stringify(cacheName)};
 const CACHE_PREFIX = "before-rush-";
 const BASE_PATH = ${JSON.stringify(basePath)};
 const OPTIONAL_HOME_CLIP = ${optionalHomeClip};
-const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
-self.addEventListener("install", (event) => {
-  const requests = PRECACHE_URLS.map((url) => new Request(url, { cache: "reload" }));
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)));
-});
+const CORE_URLS = ${JSON.stringify(coreUrls, null, 2)};
+const OPTIONAL_URLS = ${JSON.stringify(optionalUrls, null, 2)};
+
+async function installGuide() {
+  const cache = await caches.open(CACHE_NAME);
+  await cache.addAll(CORE_URLS.map(url => new Request(url, { cache: "reload" })));
+  // Optional illustrations, fonts and performance assets must never invalidate the operational core.
+  await Promise.allSettled(OPTIONAL_URLS.map(async url => {
+    const response = await fetch(url, { cache: "reload", signal: AbortSignal.timeout(4500) });
+    if (response.ok) await cache.put(url, response);
+  }));
+}
+
+self.addEventListener("install", event => event.waitUntil(installGuide()));
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -69,4 +93,4 @@ self.addEventListener("fetch", (event) => {
 `;
 
 await writeFile(join(outputDirectory, "sw.js"), worker);
-console.log(`Generated ${cacheName} with ${precacheUrls.length} offline files.`);
+console.log(`Generated ${cacheName} with ${coreUrls.length} core and ${optionalUrls.length} best-effort offline resources.`);

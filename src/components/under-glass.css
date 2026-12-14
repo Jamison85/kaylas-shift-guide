@@ -1,0 +1,336 @@
+.home.home--cutaway { grid-template-rows: auto auto auto auto; }
+
+.home--cutaway .atrium-work {
+  z-index: 3;
+  gap: 8px;
+  margin-inline: 5px;
+  padding: 11px 10px 10px;
+  border: 1px solid #a27578;
+  border-bottom-color: #dfae8e;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 6px 6px;
+  background: linear-gradient(#52354870, transparent 15px), var(--enamel);
+  box-shadow: inset 0 1px #f4caa44a, 0 2px #503245, 0 5px 9px #140a16bd;
+}
+
+.home--cutaway .atrium-work::after {
+  position: absolute;
+  z-index: -1;
+  inset: 100% 7px auto;
+  height: 9px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(#120b17, #473046 59%, #c98b76 74%, #452a3c 88%, #201220);
+  box-shadow: 0 6px 11px #120a16a6;
+  pointer-events: none;
+  content: "";
+}
+
+.home--cutaway .home-head { min-width: 0; padding: 0 1px 2px; text-shadow: none; }
+.home--cutaway .home-head h1 { max-width: none; font-size: clamp(1.57rem, 7.4vw, 2.65rem); }
+.home--cutaway .home-head small { margin-top: 4px; font-size: .69rem; letter-spacing: .105em; }
+.home--cutaway .start.atrium-start { min-height: 70px; }
+
+.home--cutaway .atrium-window {
+  height: min(clamp(273px, calc(100dvh - 369px), 525px), 121vw);
+  margin-top: -1px;
+  border-radius: 8px 8px 11px 11px;
+}
+
+.home--cutaway .atrium-window, .desk-window__scene {
+  --pane-reflection: #e3a5a052;
+  --pane-side: #1a101cad;
+  background: #241625;
+}
+.home--cutaway .atrium-window::after, .desk-window__scene::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 1px solid #b38077;
+  border-top: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, #160c19dc, transparent 28px),
+    linear-gradient(103deg, transparent 4%, #e9adba27 4.3%, #f9d2ce0c 10%, transparent 13%);
+  box-shadow: inset 0 1px var(--pane-reflection), inset 2px 0 #e3a9a046, inset -2px 0 #e3a9a046,
+    inset 6px 0 8px var(--pane-side), inset -6px 0 8px var(--pane-side), inset 0 -3px 7px #201222a6;
+  pointer-events: none;
+  content: "";
+}
+.home--cutaway .atrium-media::after { display: none; }
+.home--cutaway .atrium-media:has(.atrium-delivery[data-open])::after {
+  display: block;
+  background: linear-gradient(0deg, #0e1c19aa, transparent 59px);
+}
+
+.home--cutaway .atrium-skip { right: 9px; bottom: 43px; }
+.home--cutaway .atrium-transmission { margin-bottom: 98px; }
+.home--cutaway .atrium-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  padding: 6px 7px 7px;
+  border: 1px solid #815366;
+  border-top-color: #e2a78698;
+  border-radius: 6px 6px 12px 12px;
+  background: var(--enamel);
+  box-shadow: 0 4px 13px #1009129f, inset 0 -2px #4a2b44;
+}
+.home--cutaway .atrium-controls .atrium-key__face { min-height: 42px; }
+
+.device-status {
+  position: absolute;
+  z-index: 2;
+  right: 13px;
+  bottom: 0;
+  left: 13px;
+  display: flex;
+  min-height: 29px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 12px;
+  padding: 4px 8px 5px;
+  border: 1px solid #c08b6f;
+  border-bottom-width: 0;
+  border-radius: 6px 6px 0 0;
+  color: #ffe2c5;
+  background: #27192a;
+  box-shadow: inset 0 1px #f5bfa14d, 0 -2px 7px #160c194d;
+  font: 660 .84rem/1.18 var(--display-font);
+}
+
+.device-status__activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #f2d2b9;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: .67rem;
+  font-weight: 680;
+  line-height: 1.2;
+  text-align: right;
+}
+.device-status__activity > i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #f6be85;
+  box-shadow: 0 0 6px #f2a1639c;
+}
+.device-status__activity:is([data-activity="received"], [data-activity="filed"], [data-activity="closed"]) > i {
+  background: #cde0a6;
+  box-shadow: 0 0 7px #c2d99988;
+}
+
+.inside-phone {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  background: radial-gradient(ellipse at 50% 51%, #563746, #221522 76%, #180f1c);
+  pointer-events: none;
+}
+
+.inside-phone__art:not([data-loaded]) {
+  background: linear-gradient(#21162666, #211626), url("../till/art/till-workspace.webp") 48% 53% / cover no-repeat, #211626;
+}
+.inside-phone__art:not([data-loaded]) > :not(.inside-phone__plate) { visibility: hidden; }
+/* Room marks are registered to the 1000 × 1250 plate, including in station crops. */
+.inside-phone__art {
+  --plate-height: clamp(114cqw, 100cqh, 125cqw);
+  --camera-x: 50%;
+  --camera-y: 52%;
+  --camera-zoom: 1;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: calc(var(--plate-height) * .8);
+  height: var(--plate-height);
+  translate: calc(-1 * var(--camera-x)) calc(-1 * var(--camera-y));
+  scale: var(--camera-zoom);
+  transform-origin: var(--camera-x) var(--camera-y);
+  container-type: size;
+}
+.inside-phone[data-camera] .inside-phone__art { --plate-height: max(130cqh, 125cqw); }
+.inside-phone[data-camera="desk"] .inside-phone__art { --camera-x: 39%; --camera-y: 55%; --camera-zoom: 1.34; }
+.inside-phone[data-camera="dispatch"] .inside-phone__art { --camera-x: 72%; --camera-y: 54%; --camera-zoom: 1.84; }
+.inside-phone[data-camera="records"] .inside-phone__art { --camera-x: 34%; --camera-y: 27%; --camera-zoom: 1.76; }
+.inside-phone__plate { display: block; width: 100%; height: 100%; object-fit: contain; }
+.inside-phone__till {
+  position: absolute;
+  z-index: 1;
+  top: 45%;
+  left: 31.5%;
+  width: 15.5%;
+  height: 31.5%;
+  object-fit: contain;
+  object-position: center top;
+  filter: sepia(.13) saturate(.85) brightness(.83) drop-shadow(2px 3px 2px #170d14a8);
+}
+.inside-phone[data-light="dawn"] .inside-phone__till { filter: sepia(.19) saturate(.87) brightness(.85) drop-shadow(2px 3px 2px #170d14a8); }
+.inside-phone[data-light="evening"] .inside-phone__till { filter: sepia(.16) saturate(.81) brightness(.77) drop-shadow(2px 3px 2px #170d14a8); }
+.inside-phone__art[data-loaded][data-resident]::before {
+  position: absolute;
+  inset: 54.8% 53.5% 36.4% 32.5%;
+  background: radial-gradient(ellipse at 49% 75%, #10080fb0, transparent 72%);
+  content: "";
+}
+
+/* These masks reveal the actual glass and counter pixels from the shared recovered plate. */
+.inside-phone__foreground {
+  position: absolute;
+  inset: 0;
+  background: url("../till/art/phone-interior.webp") center / 100% 100% no-repeat;
+}
+.inside-phone__foreground--desk {
+  z-index: 2;
+  clip-path: polygon(9% 61%, 16% 60.4%, 30% 60.3%, 50% 60.5%, 55.4% 60.5%, 57% 65.1%, 57% 80.2%, 8.4% 80.2%, 7.5% 66.2%);
+}
+.inside-phone__foreground--glass {
+  z-index: 4;
+  clip-path: polygon(5% 0, 95% 0, 94% 6.2%, 91% 8.3%, 9% 8.3%, 6% 6.4%);
+}
+
+.inside-phone__junction {
+  position: absolute;
+  z-index: 2;
+  width: max(3px, 1.8%);
+  height: 1px;
+  transform: translate(-50%, -50%);
+  background: #ffcf9a;
+  box-shadow: 0 1px 5px #ffab63b0;
+  opacity: 0;
+}
+.inside-phone__junction--control { inset: 14.6% auto auto 43.7%; }
+.inside-phone__junction--receiver { inset: 49.3% auto auto 74.9%; }
+.inside-phone__junction--hub { inset: 85% auto auto 48%; }
+.inside-phone:is([data-activity="dispatch"], [data-activity="sending"], [data-activity="received"]) .inside-phone__junction--receiver,
+.inside-phone:is([data-activity="attention"], [data-activity="decision"], [data-activity="dispatch"]) .inside-phone__junction--control,
+.inside-phone[data-activity="filed"] .inside-phone__junction--hub { opacity: .82; }
+
+.inside-phone::after {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: radial-gradient(ellipse at var(--room-light-position), var(--room-light), transparent 70%);
+  opacity: .55;
+  pointer-events: none;
+  content: "";
+}
+.inside-phone[data-light="evening"]::after {
+  background: radial-gradient(ellipse at 29% 50%, #e4a15f47, transparent 37%), linear-gradient(#2713291f, #21112240);
+}
+.inside-phone[data-activity="closed"]::after {
+  background: linear-gradient(#2a152c4f, transparent 48%, #2a152c74 87%), radial-gradient(ellipse at 33% 57%, #ffbe7649, transparent 39%);
+  opacity: 1;
+}
+.inside-phone[data-camera="dispatch"]::after {
+  background: radial-gradient(ellipse at 74% 44%, transparent 26%, #1d272385 99%);
+}
+.inside-phone[data-camera="records"]::after {
+  background: radial-gradient(ellipse at 43% 21%, #ffcf8240, transparent 39%), linear-gradient(0deg, #1b1026ac, transparent 54%);
+}
+
+.inside-phone__lamp {
+  position: absolute;
+  z-index: 1;
+  width: 13%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe2aabb, #ed9a4844 43%, transparent 68%);
+  opacity: .14;
+}
+.inside-phone__lamp--desk { top: 49%; left: 21%; }
+.inside-phone__lamp--dispatch { top: 48%; left: 84%; }
+.inside-phone__lamp--records { top: 20.5%; left: 34%; }
+.inside-phone__lamp--engine { top: 83%; left: 52%; }
+.inside-phone[data-camera="desk"] .inside-phone__lamp--desk,
+.inside-phone[data-camera="dispatch"] .inside-phone__lamp--dispatch,
+.inside-phone[data-camera="records"] .inside-phone__lamp--records,
+.inside-phone:is([data-activity="decision"], [data-activity="attention"]) .inside-phone__lamp--desk,
+.inside-phone:is([data-activity="dispatch"], [data-activity="sending"], [data-activity="received"]) .inside-phone__lamp--dispatch,
+.inside-phone[data-activity="filed"] .inside-phone__lamp--records { opacity: .84; }
+.inside-phone[data-activity="filed"] .inside-phone__lamp--engine { opacity: .65; }
+
+.inside-phone__capsule, .inside-phone__file {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+.inside-phone__capsule {
+  width: 7px;
+  height: 15px;
+  border: 1px solid #f9c284;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #8c422e, #fff0c7 52%, #ac6146);
+  box-shadow: 0 0 8px #fac993;
+}
+.inside-phone__file {
+  width: 15px;
+  height: 10px;
+  border: 1px solid #eab794;
+  border-radius: 2px;
+  background: linear-gradient(#e6bfa1, #fbebc9);
+  box-shadow: 0 1px 4px #23141e, 0 0 7px #eeb37880;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home--cutaway[data-arrival] .inside-phone[data-animate] { animation: reveal-handset 435ms var(--ease-out) both; }
+  .home--cutaway[data-arrival] .atrium-window::after {
+    animation: settle-glass 410ms var(--ease-out) both;
+  }
+  .inside-phone[data-animate] .inside-phone__junction { transition: opacity 190ms var(--ease-out); }
+  .inside-phone[data-camera][data-animate] .inside-phone__art { transition: translate 320ms var(--ease-out), scale 320ms var(--ease-out), transform-origin 320ms var(--ease-out); }
+  .inside-phone[data-animate][data-activity="sending"] .inside-phone__capsule {
+    animation: send-through-handset 800ms var(--ease-out) both;
+  }
+  .inside-phone[data-animate][data-activity="filed"] .inside-phone__file { animation: file-through-handset 1050ms var(--ease-out) both; }
+}
+
+@keyframes reveal-handset { from { opacity: .45; transform: translateY(-6px) scale(1.025); } }
+@keyframes settle-glass { from { opacity: .42; } }
+@keyframes send-through-handset {
+  0% { opacity: 0; transform: translate(63cqw, 10cqh); }
+  14% { opacity: 1; }
+  37% { transform: translate(63cqw, 28cqh) rotate(-22deg); }
+  61% { opacity: 1; transform: translate(65cqw, 44cqh) rotate(-3deg); }
+  100% { opacity: 0; transform: translate(69cqw, 55cqh); }
+}
+@keyframes file-through-handset {
+  0% { opacity: 0; transform: translate(36cqw, 61cqh) rotate(-14deg); }
+  11% { opacity: 1; }
+  38% { transform: translate(45cqw, 53cqh) rotate(15deg); }
+  72% { opacity: 1; transform: translate(45cqw, 29cqh) rotate(-3deg); }
+  100% { opacity: 0; transform: translate(37cqw, 25cqh); }
+}
+
+@media (max-width: 360px) {
+  .home--cutaway .atrium-work { margin-inline: 4px; padding-inline: 8px; }
+  .home--cutaway .home-head h1 { font-size: clamp(1.56rem, 7.8vw, 1.78rem); }
+  .home--cutaway .start.atrium-start { gap: 7px; }
+}
+
+@media (max-height: 660px) {
+  .home--cutaway .atrium-work { padding-block: 8px; }
+  .home--cutaway .atrium-window { height: clamp(253px, calc(100dvh - 357px), 301px); }
+}
+
+.atrium-work > .atrium-key {
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--rim);
+  background: #3d283e;
+  box-shadow: inset 0 1px #ebc09426;
+}
+.atrium-work > .atrium-key .atrium-key__face {
+  min-height: var(--tap);
+  background: transparent;
+  box-shadow: none;
+}
+.atrium-work > .atrium-key:is([data-engaged], [data-pressing], :active) .atrium-key__face {
+  transform: translateY(1px);
+  background: #28192d;
+}
+.device-status__activity[data-activity="attention"] { color: #ffe0a7; }

@@ -7,6 +7,7 @@ dialog.decision-modal {
   --decision-max: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
   width: min(calc(100% - var(--edge) - var(--right-edge)), 454px);
   max-height: var(--decision-max);
+  max-width: calc(100% - var(--edge) - var(--right-edge));
   margin: auto;
   padding: 0;
   overflow: hidden;
@@ -38,6 +39,8 @@ dialog.decision-modal::backdrop {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0 clamp(13px, 4.5vw, 22px) 13px;
   scroll-padding-block: 10px;
   scrollbar-width: thin;
@@ -50,6 +53,7 @@ dialog.decision-modal::backdrop {
   margin: 0 0 17px;
   padding-top: 13px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .decision-modal__close {

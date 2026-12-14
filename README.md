@@ -39,7 +39,7 @@ This separation is deliberate. A different AI can redesign the UI without silent
 - 21 operational tasks.
 - Progress saved by date in browser local storage.
 - Installable on Android as a Progressive Web App, with a compact in-app install button when supported.
-- The full guide and its local visual assets are cached for offline use after the first visit.
+- After **Offline guide ready** appears, the guide and its instructions can open offline. Decorative downloads are cached when available. If setup fails, reconnect and use **Retry offline setup**. Updates activate after open copies of the old release close.
 - Published updates activate after all windows using the previous version close. An update can download during a shift without interrupting an open form.
 - Learn mode uses one expanded instruction at a time to reduce scrolling.
 - Quick mode keeps the same workflow as a compact list.

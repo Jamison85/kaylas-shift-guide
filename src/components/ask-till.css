@@ -5,47 +5,51 @@
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 0;
-  border-radius: 15px 15px 9px 9px;
+  border: 1px solid var(--metal-edge);
+  border-radius: var(--radius-sheet);
   color: var(--ink);
   background: var(--paper);
   box-shadow: var(--shadow);
 }
 
 .ask-till__header {
-  position: relative;
+  --ask-enamel: var(--enamel);
+  position: sticky;
+  z-index: 1;
+  top: 0;
   display: grid;
   align-items: center;
-  min-height: 93px;
+  min-height: 77px;
   overflow: hidden;
-  padding: 16px 65px 16px 19px;
+  padding: 11px 62px 11px 16px;
+  border-bottom: 1px solid transparent;
   color: var(--cream-ink);
-  background: linear-gradient(125deg, var(--night), var(--plum));
+  background: var(--ask-enamel) padding-box, var(--fine-copper) border-box;
+  box-shadow: 0 3px 8px #2b192d38;
 }
 
 .ask-till__header[data-till] {
-  background:
-    linear-gradient(90deg, #23182efc, #23182ef0 40%, #35253fc4 78%, #35253faa),
+  --ask-enamel:
+    linear-gradient(90deg, #2d1b31, #2d1b31f5 42%, #3c2539a8 86%, #312135c7),
     url("../till/art/till-back-office.webp") center 42% / cover no-repeat;
 }
 
 .ask-till__header .ask-till__origin {
-  margin-bottom: 4px;
+  margin-top: 3px;
   color: var(--highlight);
-  font-size: .67rem;
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  font-size: .74rem;
+  font-weight: 690;
 }
 
-.ask-till__header h2 { font: 660 clamp(1.9rem, 8.5vw, 2.5rem)/1.05 var(--display-font); letter-spacing: -.045em; }
+.ask-till__header h2 { font: 660 clamp(1.85rem, 8vw, 2.5rem)/1.05 var(--display-font); letter-spacing: -.036em; }
+.ask-till__header > div { position: relative; z-index: 1; }
 .ask-till__header img {
   position: absolute;
   right: 51px;
   bottom: -24px;
-  width: clamp(84px, 23vw, 104px);
+  width: clamp(72px, 20vw, 94px);
   height: auto;
-  filter: drop-shadow(0 4px 7px #130c1bad);
+  filter: sepia(.09) brightness(.9) drop-shadow(0 4px 6px #130c1bad);
 }
 
 .ask-till button {
@@ -63,6 +67,7 @@
 
 .ask-till button.ask-till__close {
   position: absolute;
+  z-index: 2;
   top: 8px;
   right: 8px;
   width: var(--tap);
@@ -82,10 +87,14 @@
   padding: 10px 12px 12px;
 }
 
+.ask-till__menu .ask-till__contacts { grid-column: 1 / -1; border-color: transparent; background: transparent; color: var(--accent-ink); }
+.ask-till__section > .contacts { margin-top: 0; }
+
 .ask-till__menu button[aria-pressed="true"] {
   color: var(--primary);
-  border-color: #a48aa4;
-  background: var(--paper-deep);
+  border-color: #a87569;
+  background: #eedacb;
+  box-shadow: inset 0 1px 2px #9e6f602c;
 }
 
 .ask-till button.ask-till__resume, .ask-till__results button {
@@ -99,10 +108,11 @@
 
 .ask-till button.ask-till__resume {
   grid-column: 1 / -1;
-  padding: 10px 12px;
-  border: 0;
+  padding: 9px 11px;
+  border-color: #c69479;
   color: var(--ink);
-  background: #f1c7aa;
+  background: linear-gradient(90deg, #ead2bd 3px, transparent 3px), var(--sheet);
+  box-shadow: inset 0 1px #fffaf0;
 }
 
 .ask-till__resume strong { font-size: .97rem; }
@@ -132,4 +142,29 @@
 .ask-till__results button { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
 @media (hover: hover) {
   .ask-till__results button:hover, .ask-till__menu button:not(.ask-till__resume):hover { background: #f3e9ee; }
+}
+
+.ask-till__intro { color: var(--ink-soft); font-size: .86rem; line-height: 1.45; }
+.ask-till__diagnostic { display: grid; gap: 7px; padding-block: 6px; }
+.ask-till__diagnostic h4 { margin: 0; font-size: .87rem; }
+.ask-till__choices, .ask-till__fallback { display: flex; flex-wrap: wrap; gap: 5px; }
+.ask-till__choices button[aria-pressed="true"] { background: var(--paper-deep); border-color: #8a6688; }
+.ask-till__results .ask-till__source {
+  color: var(--accent-ink);
+  font-size: .71rem;
+  font-weight: 730;
+}
+.ask-till__results li { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.ask-till__results :is(.ask-till__source, .ask-till__excerpt) { padding-inline: 6px; }
+.ask-till__results button { gap: 3px 8px; padding: 5px 6px; border-bottom: 0; }
+.ask-till__results strong { grid-column: 1; }
+.ask-till__results span { grid-area: 1 / 2; }
+.ask-till__excerpt { color: var(--ink-soft); font-size: .83rem; line-height: 1.43; }
+.ask-till__results .ask-till__result-detail { margin-top: 7px; color: var(--accent-ink); background: #f1e7eb; }
+
+.ask-till { container: till-help / inline-size; }
+@container till-help (max-width: 13em) {
+  .ask-till__header[data-till] { --ask-enamel: var(--enamel); }
+  .ask-till__header img { display: none; }
+  .ask-till__header h2 { font-size: 1.55rem; }
 }
