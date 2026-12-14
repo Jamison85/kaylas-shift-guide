@@ -15,7 +15,7 @@ import { useOfflineGuide } from "./hooks/useOfflineGuide";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { createTillSession, getTillPreference } from "./till/director";
 import { createTillResident } from "./till/resident";
-import { tubeNotes } from "./till/scenery";
+import { tubeNotes, TUBE_NOTE_VERSION } from "./till/tube-notes.js";
 import { workstationForGuide } from "./till/world";
 
 const APP_NAME = "Before the Rush";
@@ -387,7 +387,7 @@ function DailyGuide({ day, storageWarning }) {
   };
   const receiveTubeNote = useCallback(() => {
     setHomeNote(tubeNotes[nextTubeNote]);
-    const delivery = { noteIndex: nextTubeNote, receivedAt: Date.now() };
+    const delivery = { noteIndex: nextTubeNote, noteVersion: TUBE_NOTE_VERSION, receivedAt: Date.now() };
     setDispatchHistory(current => [delivery, ...current]);
     setNextTubeNote(nextTubeNote + 1);
   }, [nextTubeNote, setDispatchHistory, setNextTubeNote]);
