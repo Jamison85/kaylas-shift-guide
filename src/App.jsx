@@ -632,23 +632,25 @@ function DailyGuide({ day, storageWarning }) {
 
         {screen === "complete" && (
           <section className="finish">
-            <div className={`finish__card ${till.preference === "off" ? "no-till" : ""}`}>
-              <div className="finish__copy">
-                <div className="finish__stamp">
-                  <span className="signature-emblem-slot"><OperationalEmblem kind="seal" /></span>
-                  <strong>{progressSummary}</strong>
-                </div>
+            <div className="finish__card">
+              <header className="finish__header">
+                <span className="finish__stamp signature-emblem-slot"><OperationalEmblem kind="seal" /></span>
                 <h1 ref={finishHeading} tabIndex={-1}>Morning guide complete.</h1>
-                <div className="finish__resolution">
-                  <div className="finish__details">
-                    <p>{displayName}, you survived the paperwork.</p>
-                    <p className="finish__aside">{closing}</p>
-                    <div className="finish__actions">
-                      <button type="button" className="primary" onClick={goHome}>Back home</button>
-                      <button type="button" onClick={requestReset}>Reset today</button>
-                    </div>
-                  </div>
-                  <TillStage {...till} anchor="finish" cue={tillEvent} paused={behindDialog} />
+              </header>
+              <div className="finish__copy">
+                <p className="finish__record-label">Saved on this device</p>
+                <dl className="finish__outcomes">
+                  <div><dt>Checked off</dt><dd>{completedCount}</dd></div>
+                  <div><dt>Skipped</dt><dd>{skipped.size}</dd></div>
+                  <div><dt>Unresolved</dt><dd>{unresolved.size}</dd></div>
+                </dl>
+                <div className="finish__resolution" data-till={showTill || undefined}>
+                  <p className="finish__aside"><strong>Till</strong>{skipped.size ? "The guide’s closed. I’ll leave the record on the desk." : closing}</p>
+                  {showTill && <TillStage {...till} anchor="finish" cue={tillEvent} paused={behindDialog} />}
+                </div>
+                <div className="finish__actions">
+                  <button type="button" className="primary" onClick={goHome}>Back home</button>
+                  <button type="button" onClick={requestReset}>Reset today</button>
                 </div>
               </div>
             </div>

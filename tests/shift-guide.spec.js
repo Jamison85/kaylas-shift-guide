@@ -476,6 +476,9 @@ test("the cached guide and fonts work offline through the final task", async ({ 
     }
     await page.locator(".done-next").click();
   }
+  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
+  await expect(page.locator(".finish__outcomes dt")).toHaveText(["Checked off", "Skipped", "Unresolved"]);
+  await expect(page.locator(".finish__outcomes dd")).toHaveText([String(guideTasks.length - 1), "1", "0"]);
   await page.getByRole("button", { name: "Back home" }).click();
   await expect(page.locator(".home h1")).toHaveText("Morning guide complete.");
   await expect(page.locator(".progress-status")).toContainText("21/21");

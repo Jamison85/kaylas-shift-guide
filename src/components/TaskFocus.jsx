@@ -219,7 +219,7 @@ export default function TaskFocus({ task, index, total, disposition, mode, decis
   );
 
   return (
-    <section className="task-focus">
+    <section className="task-focus" data-reference={reference || undefined}>
       <article className="task-card" ref={taskScroll} data-mode={mode}>
         <section className="task-intro">
           <div className="task-intro__copy" data-advanced={Boolean(completion) || undefined}>
@@ -250,7 +250,7 @@ export default function TaskFocus({ task, index, total, disposition, mode, decis
         )}
 
         <div className="steps-heading" ref={stepsHeading}>
-          <h2>{mode === "learn" ? "Do these in order" : "Quick checklist"}</h2>
+          <h2>{reference ? "Reference checklist" : mode === "learn" ? "Do these in order" : "Quick checklist"}</h2>
           <span>{mode === "learn" ? `Step ${activeStep + 1} of ${steps.length}` : thingsLabel}</span>
         </div>
 

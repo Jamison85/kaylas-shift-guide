@@ -80,8 +80,9 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
   top: 0;
   z-index: 1;
   margin: 0;
-  padding: 13px 54px 9px 15px;
-  background: var(--enamel);
+  padding: 13px 55px 9px 15px;
+  border-bottom: 1px solid transparent;
+  background: var(--station-enamel, var(--enamel)) padding-box, var(--fine-copper) border-box;
 }
 .desk-window__header h2 { font: 650 clamp(1.65rem, 8vw, 2.4rem)/1.06 var(--display-font); letter-spacing: -.04em; }
 .desk-window__header .world-dispatch {
@@ -109,11 +110,13 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
 
 .desk-window__scene {
   position: relative;
-  height: clamp(147px, 27dvh, 235px);
+  height: clamp(138px, 26dvh, 225px);
   margin: 0 12px;
+  isolation: isolate;
   overflow: hidden;
   border-radius: 8px;
   background: #271b2e;
+  box-shadow: 0 4px 10px #1108158f;
 }
 .desk-window__ledger {
   display: grid;
@@ -239,19 +242,56 @@ dialog.desk-window {
 .desk-window__header { position: relative; flex: none; }
 .desk-window__scroller { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .desk-window__scroller:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
-.desk-window .desk-stations {
+.desk-stations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   flex: none;
-  padding-block: 4px 8px;
-  border-bottom: 1px solid var(--rim);
-  background: #291a2c;
+  border-bottom: 1px solid #9d6b7766;
+  background: #251829;
 }
-.desk-window .desk-stations button { min-width: 0; }
-.desk-window .desk-stations button > span:last-child { min-width: 0; }
-.desk-window .desk-window__scene { height: clamp(138px, 26dvh, 225px); }
-.desk-window__body[data-station="dispatch"] .desk-window__ledger { background: #261e29; }
-.desk-window__body[data-station="records"] .desk-window__ledger { background: #332130; }
+.desk-stations button {
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 5px 3px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #e9cfce;
+  background: transparent;
+  font-size: .79rem;
+  font-weight: 740;
+}
+.desk-stations button[aria-pressed="true"] {
+  border-bottom-color: #e3a983;
+  color: #fff1e5;
+  background: #4b3145;
+  box-shadow: inset 0 1px #e3a98329;
+}
+.desk-stations button:focus-visible { outline-color: var(--highlight); outline-offset: -3px; }
+.desk-window__body[data-station="desk"] .desk-window__scene { --pane-reflection: #e8ad775e; }
+.desk-window__body[data-station="dispatch"] {
+  --station-enamel: url("../till/art/dispatch-manifold.webp") right 43px center / 104px auto no-repeat, linear-gradient(135deg, #33463d, #242c29 62%, #212828);
+}
+.desk-window__body[data-station="dispatch"] .desk-window__scene { --pane-reflection: #bcd5ab73; --pane-side: #15201cb0; }
+.desk-window__body[data-station="dispatch"] .desk-window__ledger { background: #24202a; }
+.desk-window__body[data-station="records"] {
+  --station-enamel: linear-gradient(115deg, #51394d 10%, #3d2a39 63%, #2e202f);
+}
+.desk-window__body[data-station="records"] .desk-window__scene { --pane-reflection: #e1b18a8a; }
+.desk-window__body[data-station="records"] .desk-window__ledger { background: #332532; }
 
 .desk-file__flag { color: #76392e; font-weight: 760; }
+.desk-dispatch {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #798a77;
+  border-radius: var(--radius-control);
+  color: #edf0da;
+  background: linear-gradient(150deg, #343e35, #202a25 69%);
+  box-shadow: inset 0 2px #15201ab0;
+  font-size: .87rem;
+  line-height: 1.42;
+}
 .desk-control {
   display: flex;
   min-height: 44px;
@@ -288,24 +328,39 @@ dialog.desk-window {
 .desk-messages li { padding-top: 7px; border-top: 1px solid #a4766d75; }
 .desk-messages time { color: #684657; font-size: .72rem; font-weight: 740; }
 .desk-cabinet { display: grid; gap: 8px; }
-.desk-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.desk-totals span {
+.desk-totals {
   display: grid;
-  gap: 4px;
-  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #c9977a;
+  border-radius: 5px;
+  background: var(--sheet);
+  box-shadow: inset 0 1px #fff5e7, 0 3px 8px #150d1b57;
+}
+.desk-totals span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
   padding: 8px 5px 8px;
-  border: 0;
-  border-bottom: 1px solid var(--rim);
-  border-radius: 0;
-  color: #f1d9c8;
-  font-size: .72rem;
+  color: #624758;
   text-align: center;
 }
-.desk-totals b { color: #ffe5d0; font: 660 1.2rem/1 var(--display-font); }
-.desk-totals span[data-attention] { border-color: #dfa788; background: #503043; }
-.desk-cabinet .desk-filing-list { margin-top: 0; }
-.desk-cabinet .desk-filing-list--skipped li { background: #eadbdb; }
-.desk-cabinet li:has(.desk-record-link) { padding: 0; background: #674051; color: #fff1e0; }
+.desk-totals span + span { border-inline-start: 1px solid #be947f6e; }
+.desk-totals b { color: #392a39; font: 660 1.28rem/1 var(--display-font); font-variant-numeric: tabular-nums; }
+.desk-totals small { font-size: .71rem; font-weight: 700; }
+.desk-totals span[data-attention] { background: #ead3c6; color: #713d39; }
+.desk-filing-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.desk-filing-list li {
+  padding: 6px 9px;
+  border-left: 1px solid #a88368;
+  border-radius: 2px 5px 5px 2px;
+  color: #3d2a37;
+  background: #f1dbc7;
+  font-size: .86rem;
+  font-weight: 670;
+}
+.desk-cabinet .desk-filing-list--skipped li { border-left: 1px dashed #987787; background: #eadbdb; }
+.desk-cabinet li:has(.desk-record-link) { padding: 0; border-color: #d8a68b; background: #5b3b49; color: #fff1e0; }
 .desk-record-link {
   display: flex;
   width: 100%;
@@ -342,6 +397,10 @@ dialog.desk-window {
   .desk-window__header h2 { grid-area: 2 / 1 / 3 / -1; font-size: 1.3rem; }
   .desk-window__header .world-dispatch { grid-area: 1 / 1; margin: 0; }
   .desk-window__close { position: static; grid-area: 1 / 2; }
-  .desk-window .desk-stations { grid-template-columns: minmax(0, 1fr); }
-  .desk-window .desk-stations button { justify-content: flex-start; padding-inline: 10px; }
+  .desk-window__header { background: var(--enamel) padding-box, var(--fine-copper) border-box; }
+  .desk-stations { grid-template-columns: minmax(0, 1fr); }
+  .desk-stations button { padding-inline: 12px; text-align: start; }
+  .desk-totals { grid-template-columns: minmax(0, 1fr); }
+  .desk-totals span { flex-direction: row; gap: 8px; padding-inline: 9px; text-align: start; }
+  .desk-totals span + span { border-inline-start: 0; border-top: 1px solid #be947f6e; }
 }

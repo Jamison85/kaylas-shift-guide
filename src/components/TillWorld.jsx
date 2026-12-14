@@ -116,9 +116,9 @@ function FilingStatus({ desk, onReview }) {
   return (
     <section aria-label="Filing cabinet" className="desk-cabinet">
       <div className="desk-totals" role="group" aria-label="Guide outcomes">
-        <span><b>{desk.checkedOff}</b> Checked off</span>
-        <span><b>{desk.skippedTasks.length}</b> Skipped</span>
-        <span data-attention={desk.unresolvedTasks.length > 0 || undefined}><b>{desk.unresolvedTasks.length}</b> Unresolved</span>
+        <span><b>{desk.checkedOff}</b><small>Checked off</small></span>
+        <span><b>{desk.skippedTasks.length}</b><small>Skipped</small></span>
+        <span data-attention={desk.unresolvedTasks.length > 0 || undefined}><b>{desk.unresolvedTasks.length}</b><small>Unresolved</small></span>
       </div>
       {desk.unresolvedTasks.length > 0 && <>
         <h3>Needs follow-up</h3>
@@ -174,7 +174,7 @@ export function DeskWindow({ desk, light, activity, animate, variation, history,
                 setStation(id);
                 scroller.current.scrollTop = 0;
               }}>
-                <WorldSignal signal={id === station ? "received" : "ready"} /><span>{label}</span>
+                {label}
               </button>
             ))}
           </nav>

@@ -3,24 +3,23 @@
 .home--cutaway .atrium-work {
   z-index: 3;
   gap: 8px;
-  margin-inline: 3px;
+  margin-inline: 5px;
   padding: 11px 10px 10px;
-  border: 1px solid var(--metal-edge);
-  border-bottom-color: #d5a17e;
-  border-radius: var(--radius-sheet) var(--radius-sheet) 8px 8px;
-  background: var(--enamel);
-  box-shadow: var(--metal-shadow);
+  border: 1px solid #a27578;
+  border-bottom-color: #dfae8e;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 6px 6px;
+  background: linear-gradient(#52354870, transparent 15px), var(--enamel);
+  box-shadow: inset 0 1px #f4caa44a, 0 2px #503245, 0 5px 9px #140a16bd;
 }
 
 .home--cutaway .atrium-work::after {
   position: absolute;
   z-index: -1;
-  inset: 100% 14px auto;
-  height: 6px;
-  border: 1px solid #9f6969;
-  border-radius: 0 0 5px 5px;
-  background: repeating-linear-gradient(90deg, #352136 0 3px, #a87c64 3px 4px, #422a3b 4px 7px);
-  box-shadow: 0 3px 9px #140b19;
+  inset: 100% 7px auto;
+  height: 9px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(#120b17, #473046 59%, #c98b76 74%, #452a3c 88%, #201220);
+  box-shadow: 0 6px 11px #120a16a6;
   pointer-events: none;
   content: "";
 }
@@ -32,12 +31,30 @@
 
 .home--cutaway .atrium-window {
   height: min(clamp(273px, calc(100dvh - 369px), 525px), 121vw);
-  margin-top: -2px;
-  border-radius: 7px;
-  background: #241625;
+  margin-top: -1px;
+  border-radius: 8px 8px 11px 11px;
 }
 
-.home--cutaway .atrium-window::after { border: 0; box-shadow: inset 0 0 0 1px #d4a28150; }
+.home--cutaway .atrium-window, .desk-window__scene {
+  --pane-reflection: #e3a5a052;
+  --pane-side: #1a101cad;
+  background: #241625;
+}
+.home--cutaway .atrium-window::after, .desk-window__scene::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 1px solid #b38077;
+  border-top: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, #160c19dc, transparent 28px),
+    linear-gradient(103deg, transparent 4%, #e9adba27 4.3%, #f9d2ce0c 10%, transparent 13%);
+  box-shadow: inset 0 1px var(--pane-reflection), inset 2px 0 #e3a9a046, inset -2px 0 #e3a9a046,
+    inset 6px 0 8px var(--pane-side), inset -6px 0 8px var(--pane-side), inset 0 -3px 7px #201222a6;
+  pointer-events: none;
+  content: "";
+}
 .home--cutaway .atrium-media::after { display: none; }
 .home--cutaway .atrium-media:has(.atrium-delivery[data-open])::after {
   display: block;
@@ -60,7 +77,7 @@
 
 .device-status {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   right: 13px;
   bottom: 0;
   left: 13px;
@@ -75,7 +92,7 @@
   border-radius: 6px 6px 0 0;
   color: #ffe2c5;
   background: #27192a;
-  box-shadow: 0 -2px 7px #160c194d;
+  box-shadow: inset 0 1px #f5bfa14d, 0 -2px 7px #160c194d;
   font: 660 .84rem/1.18 var(--display-font);
 }
 
@@ -120,26 +137,42 @@
 .inside-phone__art:not([data-loaded]) > :not(.inside-phone__plate) { visibility: hidden; }
 /* Room marks are registered to the 1000 × 1250 plate, including in station crops. */
 .inside-phone__art {
-  --plate-height: min(100cqh, 125cqw);
+  --plate-height: clamp(114cqw, 100cqh, 125cqw);
+  --camera-x: 50%;
+  --camera-y: 52%;
+  --camera-zoom: 1;
   position: absolute;
   inset: 50% auto auto 50%;
   width: calc(var(--plate-height) * .8);
   height: var(--plate-height);
-  translate: -50% -50%;
+  translate: calc(-1 * var(--camera-x)) calc(-1 * var(--camera-y));
+  scale: var(--camera-zoom);
+  transform-origin: var(--camera-x) var(--camera-y);
   container-type: size;
 }
-.inside-phone[data-camera] .inside-phone__art { --plate-height: min(145cqh, 125cqw); }
+.inside-phone[data-camera] .inside-phone__art { --plate-height: max(130cqh, 125cqw); }
+.inside-phone[data-camera="desk"] .inside-phone__art { --camera-x: 39%; --camera-y: 55%; --camera-zoom: 1.34; }
+.inside-phone[data-camera="dispatch"] .inside-phone__art { --camera-x: 72%; --camera-y: 54%; --camera-zoom: 1.84; }
+.inside-phone[data-camera="records"] .inside-phone__art { --camera-x: 34%; --camera-y: 27%; --camera-zoom: 1.76; }
 .inside-phone__plate { display: block; width: 100%; height: 100%; object-fit: contain; }
 .inside-phone__till {
   position: absolute;
-  top: 43.3%;
-  left: 30%;
-  width: 18%;
-  height: 34%;
+  z-index: 1;
+  top: 45%;
+  left: 31.5%;
+  width: 15.5%;
+  height: 31.5%;
   object-fit: contain;
   object-position: center top;
-  clip-path: inset(0 0 36% 0);
-  filter: drop-shadow(2px 3px 4px #150909ba) saturate(.84) brightness(.89);
+  filter: sepia(.13) saturate(.85) brightness(.83) drop-shadow(2px 3px 2px #170d14a8);
+}
+.inside-phone[data-light="dawn"] .inside-phone__till { filter: sepia(.19) saturate(.87) brightness(.85) drop-shadow(2px 3px 2px #170d14a8); }
+.inside-phone[data-light="evening"] .inside-phone__till { filter: sepia(.16) saturate(.81) brightness(.77) drop-shadow(2px 3px 2px #170d14a8); }
+.inside-phone__art[data-loaded][data-resident]::before {
+  position: absolute;
+  inset: 54.8% 53.5% 36.4% 32.5%;
+  background: radial-gradient(ellipse at 49% 75%, #10080fb0, transparent 72%);
+  content: "";
 }
 
 /* These masks reveal the actual glass and counter pixels from the shared recovered plate. */
@@ -149,11 +182,11 @@
   background: url("../till/art/phone-interior.webp") center / 100% 100% no-repeat;
 }
 .inside-phone__foreground--desk {
-  z-index: 1;
-  clip-path: polygon(9% 61.8%, 15% 60.4%, 49% 60.6%, 57% 60.8%, 58% 66.9%, 9% 66.9%);
+  z-index: 2;
+  clip-path: polygon(9% 61%, 16% 60.4%, 30% 60.3%, 50% 60.5%, 55.4% 60.5%, 57% 65.1%, 57% 80.2%, 8.4% 80.2%, 7.5% 66.2%);
 }
 .inside-phone__foreground--glass {
-  z-index: 3;
+  z-index: 4;
   clip-path: polygon(5% 0, 95% 0, 94% 6.2%, 91% 8.3%, 9% 8.3%, 6% 6.4%);
 }
 
@@ -176,6 +209,7 @@
 
 .inside-phone::after {
   position: absolute;
+  z-index: 5;
   inset: 0;
   background: radial-gradient(ellipse at var(--room-light-position), var(--room-light), transparent 70%);
   opacity: .55;
@@ -189,6 +223,12 @@
   background: linear-gradient(#2a152c4f, transparent 48%, #2a152c74 87%), radial-gradient(ellipse at 33% 57%, #ffbe7649, transparent 39%);
   opacity: 1;
 }
+.inside-phone[data-camera="dispatch"]::after {
+  background: radial-gradient(ellipse at 74% 44%, transparent 26%, #1d272385 99%);
+}
+.inside-phone[data-camera="records"]::after {
+  background: radial-gradient(ellipse at 43% 21%, #ffcf8240, transparent 39%), linear-gradient(0deg, #1b1026ac, transparent 54%);
+}
 
 .inside-phone__lamp {
   position: absolute;
@@ -201,7 +241,7 @@
   opacity: .14;
 }
 .inside-phone__lamp--desk { top: 49%; left: 21%; }
-.inside-phone__lamp--dispatch { top: 42%; left: 77%; }
+.inside-phone__lamp--dispatch { top: 48%; left: 84%; }
 .inside-phone__lamp--records { top: 20.5%; left: 34%; }
 .inside-phone__lamp--engine { top: 83%; left: 52%; }
 .inside-phone[data-camera="desk"] .inside-phone__lamp--desk,
@@ -236,17 +276,13 @@
   box-shadow: 0 1px 4px #23141e, 0 0 7px #eeb37880;
 }
 
-.inside-phone[data-camera="desk"] .inside-phone__art { transform: scale(1.65); transform-origin: 36% 61%; }
-.inside-phone[data-camera="dispatch"] .inside-phone__art { transform: scale(1.86); transform-origin: 85% 52%; }
-.inside-phone[data-camera="records"] .inside-phone__art { transform: scale(1.94); transform-origin: 46% 17%; }
-
 @media (prefers-reduced-motion: no-preference) {
   .home--cutaway[data-arrival] .inside-phone[data-animate] { animation: reveal-handset 435ms var(--ease-out) both; }
-  .home--cutaway[data-arrival] .inside-phone[data-animate] .inside-phone__foreground--glass {
+  .home--cutaway[data-arrival] .atrium-window::after {
     animation: settle-glass 410ms var(--ease-out) both;
   }
   .inside-phone[data-animate] .inside-phone__junction { transition: opacity 190ms var(--ease-out); }
-  .inside-phone[data-camera][data-animate] .inside-phone__art { transition: transform 320ms var(--ease-out), transform-origin 320ms var(--ease-out); }
+  .inside-phone[data-camera][data-animate] .inside-phone__art { transition: translate 320ms var(--ease-out), scale 320ms var(--ease-out), transform-origin 320ms var(--ease-out); }
   .inside-phone[data-animate][data-activity="sending"] .inside-phone__capsule {
     animation: send-through-handset 800ms var(--ease-out) both;
   }
@@ -254,7 +290,7 @@
 }
 
 @keyframes reveal-handset { from { opacity: .45; transform: translateY(-6px) scale(1.025); } }
-@keyframes settle-glass { from { transform: translateY(-1.7%); opacity: .5; } }
+@keyframes settle-glass { from { opacity: .42; } }
 @keyframes send-through-handset {
   0% { opacity: 0; transform: translate(63cqw, 10cqh); }
   14% { opacity: 1; }
@@ -270,72 +306,15 @@
   100% { opacity: 0; transform: translate(37cqw, 25cqh); }
 }
 
-.desk-window__scene {
-  height: clamp(183px, 39dvh, 344px);
-  margin: 0 9px;
-  border: 1px solid #a97665;
-  box-shadow: inset 0 0 0 3px #211323, 0 3px 8px #110815;
-}
-.desk-stations {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 7px 9px 0;
-}
-.desk-stations button {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 5px 3px;
-  border: 1px solid #775368;
-  border-radius: 6px;
-  color: #f6dccc;
-  background: #2c1a31;
-  font-size: clamp(.69rem, 3vw, .85rem);
-  font-weight: 740;
-}
-.desk-stations button[aria-pressed="true"] {
-  border-color: #d49c81;
-  box-shadow: inset 0 1px #f0bf9b6b;
-  background: #513348;
-}
-.desk-stations button:focus-visible { outline-color: var(--highlight); outline-offset: 1px; }
-.desk-dispatch {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid #75806f;
-  border-radius: var(--radius-control);
-  color: #edf0da;
-  background: #202a25;
-  font-size: .87rem;
-  line-height: 1.42;
-}
-.desk-filing-list { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
-.desk-filing-list li {
-  padding: 6px 9px;
-  border-left: 1px solid #a88368;
-  border-radius: 2px 5px 5px 2px;
-  color: #3d2a37;
-  background: #f1dbc7;
-  font-size: .86rem;
-  font-weight: 670;
-}
-
 @media (max-width: 360px) {
-  .home--cutaway .atrium-work { margin-inline: 2px; padding-inline: 8px; }
+  .home--cutaway .atrium-work { margin-inline: 4px; padding-inline: 8px; }
   .home--cutaway .home-head h1 { font-size: clamp(1.56rem, 7.8vw, 1.78rem); }
+  .home--cutaway .start.atrium-start { gap: 7px; }
 }
 
 @media (max-height: 660px) {
   .home--cutaway .atrium-work { padding-block: 8px; }
   .home--cutaway .atrium-window { height: clamp(253px, calc(100dvh - 357px), 301px); }
-}
-
-@media (max-height: 470px) and (orientation: landscape) {
-  .desk-window__scene { height: 151px; }
 }
 
 .atrium-work > .atrium-key {
