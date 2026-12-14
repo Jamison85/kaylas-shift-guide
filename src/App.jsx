@@ -59,6 +59,19 @@ function isMobileInstallTarget() {
     || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
 }
 
+function BrandMark() {
+  return <span className="mini__mark" aria-hidden="true"><i /></span>;
+}
+
+function StoreImprint() {
+  return (
+    <div className="brand-imprint">
+      <BrandMark />
+      <span><b>{APP_NAME}</b><small>Store 2593</small></span>
+    </div>
+  );
+}
+
 function NameCard({ initialName = "", onSave, onCancel, onReset, till, onTillPreferenceChange }) {
   const [draft, setDraft] = useState(initialName);
   const cleanName = draft.trim().replace(/\s+/g, " ");
@@ -73,7 +86,7 @@ function NameCard({ initialName = "", onSave, onCancel, onReset, till, onTillPre
   return (
     <section className={`name-card ${isEditor ? "name-card--editor" : ""} ${till.preference === "off" ? "no-till" : ""}`} onClick={(event) => event.stopPropagation()}>
       <div className="name-card__copy">
-        <small>{isEditor ? "Profile & settings" : `${APP_NAME} · Store 2593`}</small>
+        {!isEditor && <StoreImprint />}
         <h1 tabIndex={isEditor ? -1 : undefined} autoFocus={isEditor || undefined}>{isEditor ? "Your profile" : "Who’s opening today?"}</h1>
         {!isEditor && <p>Till will remember your name on this device.</p>}
         <form onSubmit={submit}>
@@ -144,10 +157,10 @@ function InstallCard({ canInstall, install, onContinue, till }) {
   return (
     <section className={`install-card install-card--${phase}`}>
       <div className="install-card__copy">
-        <small>{APP_NAME} · Store 2593</small>
+        <StoreImprint />
         <h1 ref={headingRef} tabIndex={phase === "intro" ? undefined : -1}>{heading}</h1>
         {phase === "intro" && (
-          <p>Add this guide to your Home screen before we start. It opens like an app, so Till and the office are not squeezed under browser buttons.</p>
+          <p>Add the guide to your Home screen for quick access at opening. You can also start in this browser.</p>
         )}
         {phase === "help" && (
           <>
@@ -487,10 +500,10 @@ function DailyGuide({ day, storageWarning }) {
   );
 
   const offlineNotice = offlineStatus && (
-    <div className="offline-status" role="status">
-      {offlineStatus === "ready" ? "Offline guide ready" : offlineStatus === "preparing" ? "Preparing offline guide…" : (
-        <>Offline setup couldn’t finish. <button type="button" onClick={retryOffline}>Retry offline setup</button></>
-      )}
+    <div className="offline-status" role="status" data-state={offlineStatus}>
+      <span>{offlineStatus === "ready" ? "Offline guide ready" : offlineStatus === "preparing"
+        ? "Preparing offline guide…" : "Offline setup couldn’t finish."}</span>
+      {offlineStatus === "failed" && <button type="button" onClick={retryOffline}>Retry offline setup</button>}
     </div>
   );
 
@@ -519,7 +532,7 @@ function DailyGuide({ day, storageWarning }) {
       <div className="shell__top">
         <header className="mini">
           <button type="button" onClick={goHome} className="mini__brand">
-            <span className="mini__mark" aria-hidden="true"><i /></span>
+            <BrandMark />
             <span>
               <b>{APP_NAME}</b>
               <small>Store 2593</small>
@@ -573,9 +586,8 @@ function DailyGuide({ day, storageWarning }) {
                 aria-valuenow={covered} aria-valuemax={guideTasks.length}
                 aria-valuetext={progressSummary}>
                 <span>Shift progress</span>
-                <div className="shift-progress__track" aria-hidden="true"><i style={{ "--progress": percent / 100 }} /></div>
-                <span className="shift-progress__percent" aria-hidden="true">{percent}%</span>
                 <strong className="progress-status">{covered}/{guideTasks.length}</strong>
+                <div className="shift-progress__track" aria-hidden="true"><i style={{ "--progress": percent / 100 }} /></div>
               </div>
             )}
             progressDetail={progressSummary}
@@ -589,7 +601,11 @@ function DailyGuide({ day, storageWarning }) {
                   <strong>{continueTask.title.replace(/^Start with (?:the )?/i, "")}</strong>
                   {resumeAction && <span className="atrium-start__bookmark">{resumeAction}</span>}
                 </span>
-                <span className="atrium-start__action" aria-hidden="true"><span>→</span>{allDone ? "Review" : resumeAction ? "Resume" : "Open"}</span>
+                <span className="atrium-start__action" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 12h15m-6-6 6 6-6 6" />
+                  </svg>
+                </span>
               </button>
             )}>
             <div className="home-head">
@@ -620,12 +636,13 @@ function DailyGuide({ day, storageWarning }) {
               <div className="finish__copy">
                 <div className="finish__stamp">
                   <span className="signature-emblem-slot"><OperationalEmblem kind="seal" /></span>
-                  <div><small>Guide complete</small><strong>{progressSummary}</strong></div>
+                  <strong>{progressSummary}</strong>
                 </div>
-                <h1 ref={finishHeading} tabIndex={-1}>{displayName}, you survived the paperwork.</h1>
+                <h1 ref={finishHeading} tabIndex={-1}>Morning guide complete.</h1>
                 <div className="finish__resolution">
                   <div className="finish__details">
-                    <p>{closing}</p>
+                    <p>{displayName}, you survived the paperwork.</p>
+                    <p className="finish__aside">{closing}</p>
                     <div className="finish__actions">
                       <button type="button" className="primary" onClick={goHome}>Back home</button>
                       <button type="button" onClick={requestReset}>Reset today</button>

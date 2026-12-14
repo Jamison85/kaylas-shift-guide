@@ -332,7 +332,8 @@ export default function TaskFocus({ task, index, total, disposition, mode, decis
 
       </article>
 
-      <footer className="guided-footer">
+      <footer className="guided-footer"
+        data-walkthrough={mode === "learn" && canAdvance && !reference && !exception && !isMismatchHandoff || undefined}>
         {(canAdvance || (!reference && needsAnswer) || canMarkUnresolved) && (
           <div className="guided-tools">
             {canAdvance && (

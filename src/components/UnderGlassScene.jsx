@@ -18,12 +18,17 @@ export function InsidePhone({ activity = "ready", light, animate, station }) {
       <div className="inside-phone__art" data-fallback={plateMissing || undefined} data-loaded={plateLoaded || undefined}>
         {!plateMissing && <img className="inside-phone__plate" src={interior} alt="" width="1000" height="1250" decoding="async" onLoad={() => setPlateLoaded(true)} onError={() => setPlateMissing(true)} />}
         {!tillMissing && !plateMissing && <img className="inside-phone__till" src={till} alt="" width="240" height="650" decoding="async" onError={() => setTillMissing(true)} />}
+        <i className="inside-phone__foreground inside-phone__foreground--desk" />
         <i className="inside-phone__lamp inside-phone__lamp--desk" />
         <i className="inside-phone__lamp inside-phone__lamp--dispatch" />
         <i className="inside-phone__lamp inside-phone__lamp--records" />
         <i className="inside-phone__lamp inside-phone__lamp--engine" />
         <i className="inside-phone__capsule" />
         <i className="inside-phone__file" />
+        <i className="inside-phone__foreground inside-phone__foreground--glass" />
+        <i className="inside-phone__junction inside-phone__junction--control" />
+        <i className="inside-phone__junction inside-phone__junction--receiver" />
+        <i className="inside-phone__junction inside-phone__junction--hub" />
       </div>
     </div>
   );

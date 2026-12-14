@@ -128,8 +128,8 @@ export default function AskTill({ mode, task, answer, stepIndex, resumeTask, res
         <article className="ask-till">
           <header className="ask-till__header" data-till={showTill || undefined}>
             <div>
-              <DispatchLabel className="ask-till__origin">Dispatch · {departmentForTask(task).short}</DispatchLabel>
               <h2 id="ask-till-title">Ask Till</h2>
+              <DispatchLabel className="ask-till__origin">{departmentForTask(task).short} guide help</DispatchLabel>
             </div>
             {showTill && <img src={tillAtDesk} alt="" width="425" height="510" />}
             <button type="button" className="ask-till__close" aria-label="Close Ask Till" onClick={dismiss} autoFocus={initialPanel === "menu"}>×</button>

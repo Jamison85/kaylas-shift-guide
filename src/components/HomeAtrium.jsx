@@ -176,9 +176,11 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
 
   const work = (
     <div className="atrium-work">
-      {showTill && children}
-      {progress}
-      <p className="guide-progress-detail">{progressDetail}</p>
+      {children}
+      <div className="shift-ledger">
+        {progress}
+        <p className="guide-progress-detail">{progressDetail}</p>
+      </div>
       {taskCard}
       <AtriumKey onClick={onAskTill} engaged={helpOpen} aria-haspopup="dialog" aria-expanded={helpOpen}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -193,59 +195,56 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
   return (
     <section className={`home ${showTill ? "home--atrium home--cutaway" : "home--plain"}`} data-line={line}
       data-desk-state={desk.state} data-arrival={clip === "welcome" && workspaceReached && phase === "fading" ? "handoff" : undefined}>
-      {showTill && work}
-      <div className="atrium-window" data-welcome={clip === "welcome" ? phase : "still"}
+      {work}
+      {showTill && <div className="atrium-window" data-welcome={clip === "welcome" ? phase : "still"}
         data-arrived={workspaceReached || undefined}
         data-light={light}
         data-readout={tubeNote && !waiting ? "on" : undefined}
         data-idle-light={animate && !paused && !viewDesk && phase === "still" && !tubeNote ? light : undefined}
         data-clip={phase !== "still" ? clip : undefined} data-clip-phase={phase}>
-        {showTill && (
-          <div className="atrium-media">
-            <img className={`atrium-media__still${hallVisible ? "" : " atrium-media__still--workspace"}`}
-              src={hallVisible ? atriumStill : workspaceStill}
-              width="720" height="1280" alt="" fetchPriority="high" />
-            {!hallVisible && <InsidePhone activity={activity} light={light} animate={animate} />}
-            <div className="atrium-delivery" data-open={Boolean(tubeNote) || undefined}
-              data-waiting={waiting || undefined}
-              data-arriving={animateArrival && !waiting || undefined}>
-              <div className="atrium-delivery__frame">
-                <img src={noteArrival} width="612" height="1088" alt="" decoding="async" />
-              </div>
-              {animateArrival && (
-                <div className="atrium-delivery__mechanism" aria-hidden="true">
-                  <span className="atrium-delivery__piston atrium-delivery__piston--left" />
-                  <span className="atrium-delivery__piston atrium-delivery__piston--right" />
-                  <span className="atrium-delivery__gear atrium-delivery__gear--large" />
-                  <span className="atrium-delivery__gear atrium-delivery__gear--small" />
-                </div>
-              )}
-              {tubeNote && (
-                <div className="atrium-delivery__screen" key={tubeNote} onAnimationEnd={event => {
-                  if (event.target === event.currentTarget) setAnimateArrival(false);
-                }}>
-                  {!waiting && (
-                    <div className="atrium-delivery__readout" id="home-till-reply" role="status">
-                      <span><WorldSignal signal="received" /> Tube received · Till</span>
-                      {animateArrival ? <TypedNote text={tubeNote} /> : <p>{tubeNote}</p>}
-                    </div>
-                  )}
-                </div>
-              )}
+        <div className="atrium-media">
+          <img className={`atrium-media__still${hallVisible ? "" : " atrium-media__still--workspace"}`}
+            src={hallVisible ? atriumStill : workspaceStill}
+            width="720" height="1280" alt="" fetchPriority="high" />
+          {!hallVisible && <InsidePhone activity={activity} light={light} animate={animate} />}
+          <div className="atrium-delivery" data-open={Boolean(tubeNote) || undefined}
+            data-waiting={waiting || undefined}
+            data-arriving={animateArrival && !waiting || undefined}>
+            <div className="atrium-delivery__frame">
+              <img src={noteArrival} width="612" height="1088" alt="" decoding="async" />
             </div>
-            {phase !== "still" && (
-              <video key={clip} ref={videoRef} src={src} aria-hidden="true" autoPlay muted={clip !== "tube"} playsInline disablePictureInPicture
-                onPlaying={() => setPhase(current => current === "loading" ? "playing" : current)}
-                onTimeUpdate={replyTime ? event => {
-                  if (event.currentTarget.currentTime >= replyTime) deliverReply(true);
-                } : undefined}
-                onEnded={finishClip} onError={finishClip} />
+            {animateArrival && (
+              <div className="atrium-delivery__mechanism" aria-hidden="true">
+                <span className="atrium-delivery__piston atrium-delivery__piston--left" />
+                <span className="atrium-delivery__piston atrium-delivery__piston--right" />
+                <span className="atrium-delivery__gear atrium-delivery__gear--large" />
+                <span className="atrium-delivery__gear atrium-delivery__gear--small" />
+              </div>
+            )}
+            {tubeNote && (
+              <div className="atrium-delivery__screen" key={tubeNote} onAnimationEnd={event => {
+                if (event.target === event.currentTarget) setAnimateArrival(false);
+              }}>
+                {!waiting && (
+                  <div className="atrium-delivery__readout" id="home-till-reply" role="status">
+                    <span><WorldSignal signal="received" /> Tube received · Till</span>
+                    {animateArrival ? <TypedNote text={tubeNote} /> : <p>{tubeNote}</p>}
+                  </div>
+                )}
+              </div>
             )}
           </div>
-        )}
-        {!showTill && children}
-        {showTill && <DeviceStatus activity={activity} />}
-        {showTill && (!tubeNote || waiting) && (
+          {phase !== "still" && (
+            <video key={clip} ref={videoRef} src={src} aria-hidden="true" autoPlay muted={clip !== "tube"} playsInline disablePictureInPicture
+              onPlaying={() => setPhase(current => current === "loading" ? "playing" : current)}
+              onTimeUpdate={replyTime ? event => {
+                if (event.currentTarget.currentTime >= replyTime) deliverReply(true);
+              } : undefined}
+              onEnded={finishClip} onError={finishClip} />
+          )}
+        </div>
+        <DeviceStatus activity={activity} />
+        {(!tubeNote || waiting) && (
           <div className={waiting ? "atrium-transmission" : "visually-hidden"} id="home-till-reply" role="status">
             {waiting && <><WorldSignal signal="sending" /> Sending your note…</>}
           </div>
@@ -263,8 +262,7 @@ export default function HomeAtrium({ showTill, animate, welcome, paused, helpOpe
             tubeTrigger.current?.focus();
           }}>Close tube note</button>
         )}
-      </div>
-      {!showTill && work}
+      </div>}
       {showTill && (
         <div className="atrium-controls" role="group" aria-label="Till controls" data-line={line}>
           <AtriumKey buttonRef={deskTrigger} onClick={() => { setDeskVisits(count => count + 1); setViewDesk(true); }} aria-haspopup="dialog" aria-expanded={viewDesk}>

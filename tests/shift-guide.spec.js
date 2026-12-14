@@ -198,6 +198,9 @@ test("the handset shows a waiting decision and its stations read existing guide 
   await expect(world.getByRole("region", { name: "Dispatch terminal" })).toContainText("Decision waiting in Health Inspection Task.");
   await world.getByRole("button", { name: "Records", exact: true }).click();
   await expect(world.getByRole("list", { name: "Recent guide check-offs" }).getByRole("listitem")).toHaveCount(4);
+  await world.getByRole("button", { name: "Records", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(world.getByRole("region", { name: "Records details" })).toBeFocused();
   await world.getByRole("button", { name: "Workstation", exact: true }).click();
   await expect(world.getByRole("region", { name: "Guide file" })).toContainText("Open Health Inspection");
   await page.keyboard.press("Escape");

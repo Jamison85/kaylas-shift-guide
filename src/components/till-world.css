@@ -53,16 +53,6 @@
     transform-origin: left;
     animation: world-trace 280ms var(--ease-out) both;
   }
-  .desk-window__scene[data-animate]::after {
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    background: linear-gradient(178deg, #422e44, #261828 91%, #b67d72 92%, #d5a18c 93%, #301f36 96%);
-    transform: translateY(-100%);
-    pointer-events: none;
-    content: "";
-    animation: desk-shutter 260ms var(--ease-out) both;
-  }
 }
 
 @keyframes world-connect {
@@ -71,7 +61,6 @@
   to { transform: scale(1); opacity: 1; }
 }
 @keyframes world-trace { from { transform: scaleX(.12); } }
-@keyframes desk-shutter { from { transform: translateY(-68%); } }
 
 dialog.desk-window {
   width: min(calc(100% - var(--edge) - var(--right-edge)), 468px);
@@ -79,8 +68,8 @@ dialog.desk-window {
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid #9b696e;
-  border-radius: 16px;
+  border: 1px solid var(--metal-edge);
+  border-radius: var(--radius-sheet);
   color: var(--cream-ink);
   background: #241729;
   box-shadow: var(--shadow);
@@ -91,17 +80,15 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
   top: 0;
   z-index: 1;
   margin: 0;
-  padding: 15px 55px 13px 17px;
-  background: radial-gradient(ellipse at top left, #5c354b, transparent 72%), #28192c;
+  padding: 13px 54px 9px 15px;
+  background: var(--enamel);
 }
 .desk-window__header h2 { font: 650 clamp(1.65rem, 8vw, 2.4rem)/1.06 var(--display-font); letter-spacing: -.04em; }
 .desk-window__header .world-dispatch {
-  margin-bottom: 4px;
+  margin-top: 4px;
   color: var(--highlight);
-  font-size: .71rem;
-  font-weight: 780;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 680;
 }
 .desk-window__close {
   position: absolute;
@@ -132,23 +119,21 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
   display: grid;
   gap: 9px;
   padding: 11px 12px 12px;
-  background: radial-gradient(ellipse at 70% 0%, #65394b55, transparent 72%), #271a2d;
+  background: #2c1c30;
 }
 
 .desk-file {
   position: relative;
   min-width: 0;
-  padding: 10px 12px;
-  border-left: 3px solid #ad6e60;
-  border-radius: 4px 8px 8px 4px;
-  color: #3b2736;
-  background:
-    repeating-linear-gradient(0deg, #6d423c08 0 1px, transparent 1px 5px),
-    linear-gradient(145deg, #fff0dd, #eed0bc);
-  box-shadow: 0 2px #a9776b, 0 5px 9px #150d1c;
+  padding: 10px 11px;
+  border: 1px solid #be8a72;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--sheet);
+  box-shadow: inset 0 1px #fff9eb, 0 3px 7px #140a1766;
 }
 
-.desk-file[data-filed] { border-left-color: #718470; }
+.desk-file[data-filed] { border-color: #839879; }
 .desk-file__index {
   display: flex;
   flex-wrap: wrap;
@@ -163,12 +148,14 @@ dialog.desk-window::backdrop { background: #150d1ccc; }
 .desk-file h3 { margin: 4px 0 0; font: 660 clamp(1.05rem, 4vw, 1.35rem)/1.15 var(--display-font); }
 .desk-file p { margin: 4px 0 0; color: #573c47; font-size: .85rem; line-height: 1.35; }
 .desk-file__open {
-  min-height: 44px;
-  margin-top: 5px;
-  padding: 5px 0;
-  border: 0;
-  color: #593969;
-  background: transparent;
+  min-height: var(--tap);
+  margin-top: 9px;
+  padding: 6px 10px;
+  border: 1px solid #bb8c73;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--copper-press);
+  box-shadow: var(--copper-seat);
   font-size: .86rem;
   font-weight: 770;
   text-align: left;
@@ -251,14 +238,16 @@ dialog.desk-window {
 }
 .desk-window__header { position: relative; flex: none; }
 .desk-window__scroller { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.desk-window__scroller:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
 .desk-window .desk-stations {
   flex: none;
-  padding-block: 2px 8px;
-  background: #28192c;
+  padding-block: 4px 8px;
+  border-bottom: 1px solid var(--rim);
+  background: #291a2c;
 }
 .desk-window .desk-stations button { min-width: 0; }
 .desk-window .desk-stations button > span:last-child { min-width: 0; }
-.desk-window .desk-window__scene { height: clamp(140px, 30dvh, 247px); }
+.desk-window .desk-window__scene { height: clamp(138px, 26dvh, 225px); }
 .desk-window__body[data-station="dispatch"] .desk-window__ledger { background: #261e29; }
 .desk-window__body[data-station="records"] .desk-window__ledger { background: #332130; }
 
@@ -304,16 +293,16 @@ dialog.desk-window {
   display: grid;
   gap: 4px;
   align-content: start;
-  padding: 8px 5px 9px;
-  border: 1px solid #6e4f65;
-  border-radius: 6px;
-  background: #211625;
+  padding: 8px 5px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rim);
+  border-radius: 0;
   color: #f1d9c8;
   font-size: .72rem;
   text-align: center;
 }
 .desk-totals b { color: #ffe5d0; font: 660 1.2rem/1 var(--display-font); }
-.desk-totals span[data-attention] { border-color: #d79879; background: #503043; }
+.desk-totals span[data-attention] { border-color: #dfa788; background: #503043; }
 .desk-cabinet .desk-filing-list { margin-top: 0; }
 .desk-cabinet .desk-filing-list--skipped li { background: #eadbdb; }
 .desk-cabinet li:has(.desk-record-link) { padding: 0; background: #674051; color: #fff1e0; }
@@ -329,4 +318,30 @@ dialog.desk-window {
   border-radius: inherit;
   text-align: start;
   background: transparent;
+}
+
+.desk-window__ledger--controls { padding-top: 9px; }
+.desk-dispatch__notice { display: flex; align-items: baseline; gap: 5px 8px; }
+.desk-control--primary {
+  color: var(--ink);
+  border-color: #b47b63;
+  background: var(--copper-press);
+  box-shadow: var(--copper-seat);
+}
+.desk-messages time { font-variant-numeric: tabular-nums; }
+
+.desk-window__body { container: till-desk / inline-size; }
+@container till-desk (max-width: 13em) {
+  .desk-window__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--tap);
+    align-items: center;
+    gap: 4px 8px;
+    padding: 8px 11px 9px;
+  }
+  .desk-window__header h2 { grid-area: 2 / 1 / 3 / -1; font-size: 1.3rem; }
+  .desk-window__header .world-dispatch { grid-area: 1 / 1; margin: 0; }
+  .desk-window__close { position: static; grid-area: 1 / 2; }
+  .desk-window .desk-stations { grid-template-columns: minmax(0, 1fr); }
+  .desk-window .desk-stations button { justify-content: flex-start; padding-inline: 10px; }
 }

@@ -2,42 +2,39 @@
 
 .home--cutaway .atrium-work {
   z-index: 3;
-  gap: 7px;
-  margin-inline: 9px;
-  padding: 11px 10px 12px;
-  border: 1px solid #a47682;
-  border-bottom-color: #ebad83;
-  border-radius: 16px 16px 11px 11px;
-  background:
-    linear-gradient(118deg, transparent 14%, #edc2c30a 14% 27%, transparent 27% 62%, #edc2c30a 62% 73%, transparent 73%),
-    radial-gradient(ellipse at 15% 0, #503448, #281a2e 71%);
-  box-shadow: 0 2px #392135, 0 4px #ac765f, 0 9px 12px #110a15d9, inset 0 0 0 2px #160d1b55;
+  gap: 8px;
+  margin-inline: 3px;
+  padding: 11px 10px 10px;
+  border: 1px solid var(--metal-edge);
+  border-bottom-color: #d5a17e;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 8px 8px;
+  background: var(--enamel);
+  box-shadow: var(--metal-shadow);
 }
 
 .home--cutaway .atrium-work::after {
   position: absolute;
   z-index: -1;
-  inset: 100% 18px auto;
-  height: 8px;
-  border: 1px solid #a37873;
-  border-radius: 0 0 6px 6px;
-  background: repeating-linear-gradient(90deg, #3d2037 0 2px, #93694f 3px 4px, #28192d 4px 8px);
-  box-shadow: 0 3px 10px #1a1022;
+  inset: 100% 14px auto;
+  height: 6px;
+  border: 1px solid #9f6969;
+  border-radius: 0 0 5px 5px;
+  background: repeating-linear-gradient(90deg, #352136 0 3px, #a87c64 3px 4px, #422a3b 4px 7px);
+  box-shadow: 0 3px 9px #140b19;
   pointer-events: none;
   content: "";
 }
 
-.home--cutaway .home-head { min-width: 0; padding: 0 4px 2px; }
-.home--cutaway .home-head h1 { max-width: none; font-size: clamp(1.65rem, 7.2vw, 2.65rem); }
-.home--cutaway .home-head small { margin-top: 4px; font-size: .66rem; }
-.home--cutaway .shift-progress { min-height: 31px; background: #210f24b0; }
+.home--cutaway .home-head { min-width: 0; padding: 0 1px 2px; text-shadow: none; }
+.home--cutaway .home-head h1 { max-width: none; font-size: clamp(1.57rem, 7.4vw, 2.65rem); }
+.home--cutaway .home-head small { margin-top: 4px; font-size: .69rem; letter-spacing: .105em; }
 .home--cutaway .start.atrium-start { min-height: 70px; }
 
 .home--cutaway .atrium-window {
-  height: min(clamp(227px, calc(100dvh - 385px), 532px), 122vw);
-  margin-top: -5px;
-  border-radius: 10px 10px 7px 7px;
-  background: #251425;
+  height: min(clamp(273px, calc(100dvh - 369px), 525px), 121vw);
+  margin-top: -2px;
+  border-radius: 7px;
+  background: #241625;
 }
 
 .home--cutaway .atrium-window::after { border: 0; box-shadow: inset 0 0 0 1px #d4a28150; }
@@ -56,10 +53,10 @@
   border: 1px solid #815366;
   border-top-color: #e2a78698;
   border-radius: 6px 6px 12px 12px;
-  background: linear-gradient(170deg, #3b253d, #231525 80%);
+  background: var(--enamel);
   box-shadow: 0 4px 13px #1009129f, inset 0 -2px #4a2b44;
 }
-.home--cutaway .atrium-key__face { min-height: 42px; }
+.home--cutaway .atrium-controls .atrium-key__face { min-height: 42px; }
 
 .device-status {
   position: absolute;
@@ -113,7 +110,7 @@
   overflow: hidden;
   isolation: isolate;
   container-type: size;
-  background: radial-gradient(ellipse at 50% 40%, #452b3a 0, #221522 69%, #180f1c 100%);
+  background: radial-gradient(ellipse at 50% 51%, #563746, #221522 76%, #180f1c);
   pointer-events: none;
 }
 
@@ -141,9 +138,41 @@
   height: 34%;
   object-fit: contain;
   object-position: center top;
-  clip-path: inset(0 0 47% 0);
+  clip-path: inset(0 0 36% 0);
   filter: drop-shadow(2px 3px 4px #150909ba) saturate(.84) brightness(.89);
 }
+
+/* These masks reveal the actual glass and counter pixels from the shared recovered plate. */
+.inside-phone__foreground {
+  position: absolute;
+  inset: 0;
+  background: url("../till/art/phone-interior.webp") center / 100% 100% no-repeat;
+}
+.inside-phone__foreground--desk {
+  z-index: 1;
+  clip-path: polygon(9% 61.8%, 15% 60.4%, 49% 60.6%, 57% 60.8%, 58% 66.9%, 9% 66.9%);
+}
+.inside-phone__foreground--glass {
+  z-index: 3;
+  clip-path: polygon(5% 0, 95% 0, 94% 6.2%, 91% 8.3%, 9% 8.3%, 6% 6.4%);
+}
+
+.inside-phone__junction {
+  position: absolute;
+  z-index: 2;
+  width: max(3px, 1.8%);
+  height: 1px;
+  transform: translate(-50%, -50%);
+  background: #ffcf9a;
+  box-shadow: 0 1px 5px #ffab63b0;
+  opacity: 0;
+}
+.inside-phone__junction--control { inset: 14.6% auto auto 43.7%; }
+.inside-phone__junction--receiver { inset: 49.3% auto auto 74.9%; }
+.inside-phone__junction--hub { inset: 85% auto auto 48%; }
+.inside-phone:is([data-activity="dispatch"], [data-activity="sending"], [data-activity="received"]) .inside-phone__junction--receiver,
+.inside-phone:is([data-activity="attention"], [data-activity="decision"], [data-activity="dispatch"]) .inside-phone__junction--control,
+.inside-phone[data-activity="filed"] .inside-phone__junction--hub { opacity: .82; }
 
 .inside-phone::after {
   position: absolute;
@@ -169,7 +198,7 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle, #ffe2aabb, #ed9a4844 43%, transparent 68%);
-  opacity: .12;
+  opacity: .14;
 }
 .inside-phone__lamp--desk { top: 49%; left: 21%; }
 .inside-phone__lamp--dispatch { top: 42%; left: 77%; }
@@ -213,6 +242,10 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .home--cutaway[data-arrival] .inside-phone[data-animate] { animation: reveal-handset 435ms var(--ease-out) both; }
+  .home--cutaway[data-arrival] .inside-phone[data-animate] .inside-phone__foreground--glass {
+    animation: settle-glass 410ms var(--ease-out) both;
+  }
+  .inside-phone[data-animate] .inside-phone__junction { transition: opacity 190ms var(--ease-out); }
   .inside-phone[data-camera][data-animate] .inside-phone__art { transition: transform 320ms var(--ease-out), transform-origin 320ms var(--ease-out); }
   .inside-phone[data-animate][data-activity="sending"] .inside-phone__capsule {
     animation: send-through-handset 800ms var(--ease-out) both;
@@ -220,7 +253,8 @@
   .inside-phone[data-animate][data-activity="filed"] .inside-phone__file { animation: file-through-handset 1050ms var(--ease-out) both; }
 }
 
-@keyframes reveal-handset { from { opacity: .25; transform: translateY(-10px) scale(1.045); } }
+@keyframes reveal-handset { from { opacity: .45; transform: translateY(-6px) scale(1.025); } }
+@keyframes settle-glass { from { transform: translateY(-1.7%); opacity: .5; } }
 @keyframes send-through-handset {
   0% { opacity: 0; transform: translate(63cqw, 10cqh); }
   14% { opacity: 1; }
@@ -272,16 +306,17 @@
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid #6c8a68;
-  border-radius: 8px;
-  color: #d8e6bd;
-  background: #19221d;
-  font: 560 .85rem/1.45 ui-monospace, monospace;
+  border: 1px solid #75806f;
+  border-radius: var(--radius-control);
+  color: #edf0da;
+  background: #202a25;
+  font-size: .87rem;
+  line-height: 1.42;
 }
 .desk-filing-list { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
 .desk-filing-list li {
   padding: 6px 9px;
-  border-left: 3px solid #a88368;
+  border-left: 1px solid #a88368;
   border-radius: 2px 5px 5px 2px;
   color: #3d2a37;
   background: #f1dbc7;
@@ -290,19 +325,33 @@
 }
 
 @media (max-width: 360px) {
-  .home--cutaway .atrium-work { margin-inline: 5px; padding-inline: 7px; }
-  .home--cutaway .home-head h1 { font-size: clamp(1.48rem, 7vw, 1.65rem); }
+  .home--cutaway .atrium-work { margin-inline: 2px; padding-inline: 8px; }
+  .home--cutaway .home-head h1 { font-size: clamp(1.56rem, 7.8vw, 1.78rem); }
 }
 
 @media (max-height: 660px) {
   .home--cutaway .atrium-work { padding-block: 8px; }
-  .home--cutaway .atrium-window { height: clamp(218px, calc(100dvh - 388px), 301px); }
+  .home--cutaway .atrium-window { height: clamp(253px, calc(100dvh - 357px), 301px); }
 }
 
 @media (max-height: 470px) and (orientation: landscape) {
   .desk-window__scene { height: 151px; }
 }
 
-.atrium-work > .atrium-key { width: 100%; }
-.atrium-work > .atrium-key .atrium-key__face { min-height: 42px; }
+.atrium-work > .atrium-key {
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--rim);
+  background: #3d283e;
+  box-shadow: inset 0 1px #ebc09426;
+}
+.atrium-work > .atrium-key .atrium-key__face {
+  min-height: var(--tap);
+  background: transparent;
+  box-shadow: none;
+}
+.atrium-work > .atrium-key:is([data-engaged], [data-pressing], :active) .atrium-key__face {
+  transform: translateY(1px);
+  background: #28192d;
+}
 .device-status__activity[data-activity="attention"] { color: #ffe0a7; }

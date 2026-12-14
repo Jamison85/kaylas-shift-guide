@@ -40,21 +40,26 @@ function RecordCount({ desk }) {
   );
 }
 
-function Workstation({ desk, variation, onResume }) {
+function GuideFile({ desk, onResume }) {
+  return (
+    <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
+      <div className="desk-file__index">
+        <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
+        <span>{desk.finished ? "Closed" : desk.step ? `Step ${desk.stepIndex + 1} of ${desk.task.steps.length}` : "Queued"}</span>
+      </div>
+      <h3>{desk.finished ? "Morning guide complete" : desk.task.title}</h3>
+      {desk.step && <p>{desk.step}</p>}
+      {desk.needsAttention && <p className="desk-file__flag">Unresolved in the guide</p>}
+      {!desk.finished && <button type="button" className="desk-file__open" onClick={onResume}>
+        {desk.step ? "Resume this step" : "Open in guide"} <span aria-hidden="true">→</span>
+      </button>}
+    </section>
+  );
+}
+
+function WorkstationLedger({ desk, variation }) {
   return (
     <>
-      <section className="desk-file" aria-label={desk.finished ? "Closed guide" : "Guide file"} data-filed={desk.finished || undefined}>
-        <div className="desk-file__index">
-          <span>{desk.finished ? "Opening guide" : desk.department.title}</span>
-          <span>{desk.finished ? "Closed" : desk.step ? `Step ${desk.stepIndex + 1} of ${desk.task.steps.length}` : "Queued"}</span>
-        </div>
-        <h3>{desk.finished ? "Morning guide complete" : desk.task.title}</h3>
-        {desk.step && <p>{desk.step}</p>}
-        {desk.needsAttention && <p className="desk-file__flag">Unresolved in the guide</p>}
-        {!desk.finished && <button type="button" className="desk-file__open" onClick={onResume}>
-          {desk.step ? "Resume this step" : "Open in guide"} <span aria-hidden="true">→</span>
-        </button>}
-      </section>
       <RecordCount desk={desk} />
       <p className="desk-window__line"><b>Till</b> {workstationReply(desk, variation)}</p>
       <details className="desk-drawer">
@@ -65,50 +70,51 @@ function Workstation({ desk, variation, onResume }) {
   );
 }
 
-const noteTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-
-function Dispatch({ desk, history, onAsk, onResume }) {
+function DispatchLine({ desk, onAsk, onResume }) {
   return (
-    <>
-      <section className="desk-dispatch" aria-label="Dispatch terminal">
-        <DispatchLabel signal={desk.decisionWaiting ? "attention" : "dispatch"}>Guide line</DispatchLabel>
-        {desk.decisionWaiting && <>
-          <p>Decision waiting in {desk.task.title}.</p>
-          <button type="button" className="desk-control" onClick={onResume}>Resume decision step <span aria-hidden="true">→</span></button>
-        </>}
-        <button type="button" className="desk-control" onClick={onAsk}>Ask Till about this guide <span aria-hidden="true">→</span></button>
-        {desk.decisions.length > 0 && (
-          <details className="desk-drawer">
-            <summary>Saved guide answers</summary>
-            <ul className="desk-decision-list">
-              {desk.decisions.map(entry => <li key={entry.title}>
-                <span>{entry.title}</span><b>{entry.answer === "yes" ? "Yes" : "No"}{entry.exception && " · Unresolved"}</b>
-              </li>)}
-            </ul>
-          </details>
-        )}
-      </section>
-      <section className="desk-messages" aria-label="Recent tube notes">
-        <h3><WorldSignal signal={history.length ? "received" : "ready"} /> Tube notes today</h3>
-        {history.length ? (
-          <ul>
-            {history.map(({ noteIndex, receivedAt }, position) => (
-              <li key={`${receivedAt}-${position}`}>
-                <time dateTime={new Date(receivedAt).toISOString()}>{noteTime.format(receivedAt)}</time>
-                <p>{tubeNotes[noteIndex]}</p>
-              </li>
-            ))}
+    <section className="desk-dispatch" aria-label="Dispatch terminal">
+      {desk.decisionWaiting && <>
+        <p className="desk-dispatch__notice"><WorldSignal signal="attention" /> Decision waiting in {desk.task.title}.</p>
+        <button type="button" className="desk-control desk-control--primary" onClick={onResume}>Resume decision step <span aria-hidden="true">→</span></button>
+      </>}
+      <button type="button" className="desk-control" onClick={onAsk}>Ask Till about this guide <span aria-hidden="true">→</span></button>
+      {desk.decisions.length > 0 && (
+        <details className="desk-drawer">
+          <summary>Saved guide answers</summary>
+          <ul className="desk-decision-list">
+            {desk.decisions.map(entry => <li key={entry.title}>
+              <span>{entry.title}</span><b>{entry.answer === "yes" ? "Yes" : "No"}{entry.exception && " · Unresolved"}</b>
+            </li>)}
           </ul>
-        ) : <p>Tube line idle. Delivered notes will appear here.</p>}
-      </section>
-    </>
+        </details>
+      )}
+    </section>
   );
 }
 
-function Records({ desk, onReview }) {
+const noteTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
+function TubeNotes({ history }) {
+  return (
+    <section className="desk-messages" aria-label="Recent tube notes">
+      <h3><WorldSignal signal={history.length ? "received" : "ready"} /> Tube notes today</h3>
+      {history.length ? (
+        <ul>
+          {history.map(({ noteIndex, receivedAt }, position) => (
+            <li key={`${receivedAt}-${position}`}>
+              <time dateTime={new Date(receivedAt).toISOString()}>{noteTime.format(receivedAt)}</time>
+              <p>{tubeNotes[noteIndex]}</p>
+            </li>
+          ))}
+        </ul>
+      ) : <p>Tube line idle. Delivered notes will appear here.</p>}
+    </section>
+  );
+}
+
+function FilingStatus({ desk, onReview }) {
   return (
     <section aria-label="Filing cabinet" className="desk-cabinet">
-      <RecordCount desk={desk} />
       <div className="desk-totals" role="group" aria-label="Guide outcomes">
         <span><b>{desk.checkedOff}</b> Checked off</span>
         <span><b>{desk.skippedTasks.length}</b> Skipped</span>
@@ -122,6 +128,13 @@ function Records({ desk, onReview }) {
           </li>)}
         </ul>
       </>}
+    </section>
+  );
+}
+
+function FiledGuide({ desk }) {
+  return (
+    <section aria-label="Filed guide entries" className="desk-cabinet">
       {desk.skippedTasks.length > 0 && <>
         <h3>Skipped by a guide decision</h3>
         <ul className="desk-filing-list desk-filing-list--skipped" aria-label="Skipped guide tasks">
@@ -151,8 +164,8 @@ export function DeskWindow({ desk, light, activity, animate, variation, history,
       {dismiss => (
         <article className="desk-window__body" data-light={light} data-desk-state={desk.state} data-station={station}>
           <header className="desk-window__header">
-            <DispatchLabel signal={stationSignal}>{stationStatus}</DispatchLabel>
             <h2 aria-live="polite">{activeStation.label}</h2>
+            <DispatchLabel signal={stationSignal}>{stationStatus}</DispatchLabel>
             <button type="button" aria-label="Close Till’s desk" className="desk-window__close" onClick={dismiss} autoFocus>×</button>
           </header>
           <nav className="desk-stations" aria-label="Inside the phone stations">
@@ -165,15 +178,21 @@ export function DeskWindow({ desk, light, activity, animate, variation, history,
               </button>
             ))}
           </nav>
-          <div className="desk-window__scroller" id={zoneId} ref={scroller}>
+          <div className="desk-window__scroller" id={zoneId} ref={scroller} role="region"
+            aria-label={`${activeStation.label} details`}
+            tabIndex={station === "records" && desk.unresolvedTasks.length === 0 ? 0 : undefined}>
+            <div className="desk-window__ledger desk-window__ledger--controls">
+              {station === "desk" && <GuideFile desk={desk} onResume={() => dismiss(onResume)} />}
+              {station === "dispatch" && <DispatchLine desk={desk} onAsk={() => dismiss(onAsk)} onResume={() => dismiss(onResume)} />}
+              {station === "records" && <FilingStatus desk={desk} onReview={id => dismiss(() => onReview(id))} />}
+            </div>
             <div className="desk-window__scene" data-animate={animate || undefined}>
               <InsidePhone activity={activity} light={light} animate={animate} station={station} />
             </div>
             <div className="desk-window__ledger">
-              {station === "desk" && <Workstation desk={desk} variation={variation} onResume={() => dismiss(onResume)} />}
-              {station === "dispatch" && <Dispatch desk={desk} history={history}
-                onAsk={() => dismiss(onAsk)} onResume={() => dismiss(onResume)} />}
-              {station === "records" && <Records desk={desk} onReview={id => dismiss(() => onReview(id))} />}
+              {station === "desk" && <WorkstationLedger desk={desk} variation={variation} />}
+              {station === "dispatch" && <TubeNotes history={history} />}
+              {station === "records" && <FiledGuide desk={desk} />}
             </div>
           </div>
         </article>
